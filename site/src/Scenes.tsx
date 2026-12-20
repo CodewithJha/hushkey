@@ -1,7 +1,29 @@
-import { Suspense, useMemo, useRef, type RefObject } from 'react';
+import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Float, Sparkles, Torus, View } from '@react-three/drei';
 import * as THREE from 'three';
+
+/**
+ * React Three Fiber 9 still constructs THREE.Clock, which Three.js r183
+ * marks deprecated. Scene motion uses THREE.Timer. The Clock warning from
+ * the renderer internals is filtered so the page console stays clean.
+ */
+const CLOCK_WARN = 'Clock: This module has been deprecated';
+THREE.setConsoleFunction((type, message, ...params) => {
+  if (typeof message === 'string' && message.includes(CLOCK_WARN)) return;
+  const fn = type === 'warn' ? console.warn : type === 'error' ? console.error : console.log;
+  fn(message, ...params);
+});
+
+function useSceneTimer() {
+  const timer = useMemo(() => {
+    const t = new THREE.Timer();
+    if (typeof document !== 'undefined') t.connect(document);
+    return t;
+  }, []);
+  useEffect(() => () => timer.dispose(), [timer]);
+  return timer;
+}
 
 /**
  * Shared WebGL context (Aayamika single-canvas pattern): one fixed <Canvas>
@@ -42,15 +64,18 @@ function Lights() {
 function BreathRing({ reduced }: { reduced: boolean }) {
   const group = useRef<THREE.Group>(null);
   const mat = useRef<THREE.MeshPhysicalMaterial>(null);
-  useFrame(({ clock, pointer }) => {
+  const timer = useSceneTimer();
+  useFrame(({ pointer }) => {
     const g = group.current;
     if (!g) return;
-    const b = reduced ? 0.6 : breath(clock.elapsedTime);
-    const s = 0.92 + b * 0.16;
+    timer.update();
+    const elapsed = timer.getElapsed();
+    const b = reduced ? 0.6 : breath(elapsed);
+    const s = 0.72 + b * 0.12;
     g.scale.setScalar(s);
     if (!reduced) {
-      g.rotation.x = 0.9 + Math.sin(clock.elapsedTime * 0.15) * 0.12 + pointer.y * 0.15;
-      g.rotation.y = clock.elapsedTime * 0.08 + pointer.x * 0.25;
+      g.rotation.x = 0.9 + Math.sin(elapsed * 0.15) * 0.12 + pointer.y * 0.15;
+      g.rotation.y = elapsed * 0.08 + pointer.x * 0.25;
     }
     if (mat.current) mat.current.emissiveIntensity = 0.15 + b * 0.45;
   });
@@ -83,17 +108,20 @@ function BreathRing({ reduced }: { reduced: boolean }) {
 function PipelineStages({ reduced, scroll }: { reduced: boolean; scroll: RefObject<number> }) {
   const group = useRef<THREE.Group>(null);
   const colors = ['#9adcf0', '#ffc857', '#8fd1a8'];
-  useFrame(({ clock }) => {
+  const timer = useSceneTimer();
+  useFrame(() => {
     const g = group.current;
     if (!g) return;
+    timer.update();
+    const elapsed = timer.getElapsed();
     const p = scroll.current ?? 0;
     g.rotation.y = reduced ? -0.4 : -0.6 + p * 1.4;
     g.rotation.x = 0.35;
     g.children.forEach((child, i) => {
       const local = THREE.MathUtils.clamp(p * 3 - i, 0, 1);
-      const pulse = reduced ? 0 : Math.sin(clock.elapsedTime * 1.2 - i * 0.9) * 0.04;
+      const pulse = reduced ? 0 : Math.sin(elapsed * 1.2 - i * 0.9) * 0.04;
       child.scale.setScalar(0.8 + local * 0.25 + pulse);
-      child.rotation.z = reduced ? 0 : clock.elapsedTime * (0.2 + i * 0.1);
+      child.rotation.z = reduced ? 0 : elapsed * (0.2 + i * 0.1);
     });
   });
   return (
@@ -110,12 +138,15 @@ function PipelineStages({ reduced, scroll }: { reduced: boolean; scroll: RefObje
 /** Moment 3: privacy close-up — a calm nested pair of rings, slowly turning, nothing leaves the centre. */
 function PrivacyRings({ reduced }: { reduced: boolean }) {
   const group = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
+  const timer = useSceneTimer();
+  useFrame(() => {
     const g = group.current;
     if (!g || reduced) return;
-    g.rotation.y = clock.elapsedTime * 0.12;
-    g.rotation.z = Math.sin(clock.elapsedTime * 0.2) * 0.2;
-    const b = breath(clock.elapsedTime);
+    timer.update();
+    const elapsed = timer.getElapsed();
+    g.rotation.y = elapsed * 0.12;
+    g.rotation.z = Math.sin(elapsed * 0.2) * 0.2;
+    const b = breath(elapsed);
     g.scale.setScalar(0.96 + b * 0.06);
   });
   return (
@@ -148,7 +179,7 @@ export function Scenes({ hero, pipeline, privacy, pipelineScroll }: ScenesProps)
       className="!fixed inset-0 z-0"
       style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none' }}
       dpr={[1, 1.75]}
-      camera={{ position: [0, 0, 6], fov: 40 }}
+      camera={{ position: [0, 0, 7.2], fov: 38 }}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       frameloop={reduced ? 'demand' : 'always'}
       eventSource={typeof document !== 'undefined' ? document.body : undefined}

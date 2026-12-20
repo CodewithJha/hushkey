@@ -14,6 +14,7 @@ export type LogEvent =
   | { kind: 'calibration_start'; at: number }
   | { kind: 'calibration_done'; at: number; restingCycleMs: number; deliberateExhaleMs: number; heldBlinkMs: number }
   | { kind: 'calibration_failed'; at: number; reason: string }
+  | { kind: 'calibration_cancelled'; at: number }
   | { kind: 'readiness'; at: number; readiness: Readiness; quality: QualityBand; reason: string }
   | { kind: 'talking'; at: number; talking: boolean }
   | { kind: 'action'; at: number; action: SwitchAction; source: ActionSource }
@@ -34,6 +35,7 @@ export interface SessionSummary {
   talkingEpisodes: number;
   calibrationsCompleted: number;
   calibrationsFailed: number;
+  calibrationsCancelled: number;
 }
 
 export interface SessionLogExport {
@@ -81,6 +83,7 @@ export class SessionLogger {
       talkingEpisodes: 0,
       calibrationsCompleted: 0,
       calibrationsFailed: 0,
+      calibrationsCancelled: 0,
     };
     let lastReadiness: Readiness | null = null;
     for (const e of this.events) {
@@ -101,6 +104,7 @@ export class SessionLogger {
       if (e.kind === 'talking' && e.talking) s.talkingEpisodes++;
       if (e.kind === 'calibration_done') s.calibrationsCompleted++;
       if (e.kind === 'calibration_failed') s.calibrationsFailed++;
+      if (e.kind === 'calibration_cancelled') s.calibrationsCancelled++;
     }
     const last = this.events.at(-1)?.at ?? null;
     const end = s.endedAt ?? last;
@@ -143,6 +147,7 @@ export class SessionLogger {
       '| Talking episodes | ' + s.talkingEpisodes + ' |',
       '| Calibrations completed | ' + s.calibrationsCompleted + ' |',
       '| Calibrations failed | ' + s.calibrationsFailed + ' |',
+      '| Calibrations cancelled | ' + s.calibrationsCancelled + ' |',
       '',
       '### Actions by source',
       '',
@@ -170,6 +175,8 @@ function detail(e: LogEvent): string {
       return 'resting cycle ' + e.restingCycleMs + ' ms, deliberate exhale >= ' + e.deliberateExhaleMs + ' ms, held blink >= ' + e.heldBlinkMs + ' ms';
     case 'calibration_failed':
       return e.reason;
+    case 'calibration_cancelled':
+      return 'cancelled';
     case 'readiness':
       return e.readiness + ' (' + e.quality + ', ' + e.reason + ')';
     case 'talking':

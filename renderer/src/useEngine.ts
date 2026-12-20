@@ -10,6 +10,7 @@ import {
   type SwitchAction,
   type SwitchEvent,
 } from './bridge';
+import { downloadText, LocalSessionLog } from './localLog';
 
 export type InputMode = 'desktop' | 'fallback';
 
@@ -35,6 +36,8 @@ export interface Engine {
   revokeConsent(): Promise<void>;
   reportFallback(kind: FallbackKind, action: SwitchAction): void;
   setMode(mode: Mode): void;
+  exportLog(format: 'json' | 'markdown'): Promise<{ ok: true; path: string | null } | { ok: false; error: string }>;
+  recordLocal(kind: 'workspace' | 'action', detail: string, source?: string): void;
 }
 
 /**
@@ -46,6 +49,7 @@ export function useEngine(): Engine {
   const bridge = bridgeRef.current;
   const mode: InputMode = bridge ? 'desktop' : 'fallback';
   const cameraRef = useRef<HushkeyCameraInstance | null>(null);
+  const localLog = useRef(new LocalSessionLog());
 
   const [status, setStatus] = useState<EngineStatus | null>(null);
   const [calibration, setCalibration] = useState<CalibrationStatus | null>(null);
@@ -141,8 +145,16 @@ export function useEngine(): Engine {
     }
   }, [bridge]);
 
-  // The backend has no cancel call; leaving calibration simply switches the UI to fallback input.
-  const cancelCalibration = useCallback(async () => {}, []);
+  const cancelCalibration = useCallback(async () => {
+    if (!bridge) return;
+    try {
+      const r = await bridge.cancelCalibrate();
+      if (r.ok) setCalibration(r.value);
+      else setError(r.error);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, [bridge]);
 
   const setPaused = useCallback(
     async (p: boolean) => {
@@ -176,7 +188,37 @@ export function useEngine(): Engine {
   const reportFallback = useCallback(
     (kind: FallbackKind, action: SwitchAction) => {
       if (!bridge) return;
-      bridge.fallback({ kind, action }).catch(() => undefined);
+      if (bridge) bridge.fallback({ kind, action }).catch(() => undefined);
+      else localLog.current.record({ kind: 'action', at: Date.now(), action, source: kind });
+    },
+    [bridge],
+  );
+
+  const recordLocal = useCallback((kind: 'workspace' | 'action', detail: string, source?: string) => {
+    if (bridge) return;
+    if (kind === 'workspace') localLog.current.record({ kind: 'workspace', at: Date.now(), name: detail });
+    else localLog.current.record({ kind: 'action', at: Date.now(), action: detail, source: source ?? 'ui' });
+  }, [bridge]);
+
+  const exportLog = useCallback(
+    async (format: 'json' | 'markdown') => {
+      if (bridge) {
+        try {
+          const r = await bridge.exportLog(format);
+          if (!r.ok) return { ok: false as const, error: r.error };
+          return { ok: true as const, path: r.value?.path ?? null };
+        } catch (e) {
+          return { ok: false as const, error: e instanceof Error ? e.message : String(e) };
+        }
+      }
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      localLog.current.record({ kind: 'export', at: Date.now(), format });
+      if (format === 'markdown') {
+        downloadText('hushkey-session-' + stamp + '.md', localLog.current.toMarkdown(), 'text/markdown;charset=utf-8');
+      } else {
+        downloadText('hushkey-session-' + stamp + '.json', JSON.stringify(localLog.current.toJSON(), null, 2), 'application/json');
+      }
+      return { ok: true as const, path: null };
     },
     [bridge],
   );
@@ -209,5 +251,7 @@ export function useEngine(): Engine {
     revokeConsent,
     reportFallback,
     setMode,
+    exportLog,
+    recordLocal,
   };
 }

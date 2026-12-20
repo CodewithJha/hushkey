@@ -47,7 +47,7 @@ This follows the official SmartSpectra Electron integration used by the SDK: the
 ### Renderer (`src/renderer/smartspectra.ts`)
 - `window.HushkeyCamera`: starts the real SDK with `enableTelemetry: false` and requests `CHEST_BREATHING`, `ABDOMEN_BREATHING`, `BREATHING_RATE`, `BLINKING`, `TALKING`.
 - Decodes metrics with `decodeMetrics` and converts them with `toSignalFrame` (`src/shared/metrics.ts`), then sends them with `reportFrames`.
-- Reports validation codes and SDK status. The preview stream callback reaches the UI hook, but the current UI does not display a camera preview; nothing is recorded.
+- Reports validation codes and SDK status. The preview stream can be shown in an optional local alignment preview during calibration and low-signal states. Nothing is recorded.
 
 ## Engine (`src/engine/`, pure TypeScript, no DOM)
 
@@ -124,7 +124,7 @@ At startup `electron/env.ts` loads `.env` (working directory, then app root, the
 
 ## UI (`renderer/`, React + Vite)
 
-Consent screen, personal calibration screen, and the switch workbench with Reading, Quick Phrases, Media and Call for Help, plus the caregiver override panel. It talks to `window.hushkey` and starts `window.HushkeyCamera` after consent. Without the Electron bridge (plain browser) it runs in Keyboard + Dwell Fallback Mode and shows no simulated signals.
+Consent screen, personal calibration screen, and the switch workbench with Reading, Quick Phrases, Media and Call for Help, plus the caregiver override panel, session-log export, and switch instruments (exhale ribbon, blink-hold meter, signal gauge). It talks to `window.hushkey` and starts `window.HushkeyCamera` after consent. Cancel calibration calls `hushkey:cancel-calibrate`. Without the Electron bridge (plain browser) it runs in Keyboard + Dwell Fallback Mode and shows no simulated signals. Export in that mode downloads a local UI event log.
 
 ## Showcase site (`site/`, React + Vite + React Three Fiber)
 

@@ -27,6 +27,13 @@ function smartSpectraAdapter(): Plugin {
     configurePreviewServer(server) {
       server.middlewares.use(serve);
     },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        if (html.includes('src="./smartspectra.js"')) return html;
+        return html.replace('</body>', '    <script src="./smartspectra.js"></script>\n  </body>');
+      },
+    },
   };
 }
 

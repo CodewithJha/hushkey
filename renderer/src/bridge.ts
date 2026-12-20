@@ -39,6 +39,16 @@ export interface SdkStatus {
   keyConfigured: boolean;
 }
 
+export interface LiveGesture {
+  exhaleMs: number;
+  exhaleTargetMs: number;
+  exhaleProgress: number;
+  blinkHeldMs: number;
+  blinkTargetMs: number;
+  blinkProgress: number;
+  pendingDouble: boolean;
+}
+
 export interface EngineStatus {
   running: boolean;
   paused: boolean;
@@ -50,6 +60,7 @@ export interface EngineStatus {
   calibration: CalibrationStatus;
   calibrated: boolean;
   sdk: SdkStatus;
+  gesture: LiveGesture;
 }
 
 export interface ConsentRecord {
@@ -78,6 +89,7 @@ export interface HushkeyApi {
   start(): Promise<Result<EngineStatus>>;
   stop(): Promise<Result<EngineStatus>>;
   calibrate(): Promise<Result<CalibrationStatus>>;
+  cancelCalibrate(): Promise<Result<CalibrationStatus>>;
   fallback(input: { kind: FallbackKind; action: SwitchAction }): Promise<Result<SwitchEvent[]>>;
   setMode(mode: Mode): Promise<Result<EngineStatus>>;
   exportLog(format: 'json' | 'markdown'): Promise<Result<{ path: string } | null>>;

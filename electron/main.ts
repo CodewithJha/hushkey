@@ -115,6 +115,13 @@ function registerIpc(): void {
     return { ok: true, value: status };
   });
 
+  ipcMain.handle(IPC.cancelCalibrate, () => {
+    const status = controller.cancelCalibration();
+    send(IPC.calibration, status);
+    send(IPC.status, controller.status());
+    return { ok: true, value: status };
+  });
+
   ipcMain.handle(IPC.fallback, (_e, input: unknown) => {
     if (!isFallback(input)) return { ok: false, error: 'Invalid fallback input.' };
     const out = controller.fallback(input);

@@ -25,6 +25,7 @@ const api: HushkeyApi = {
   start: () => ipcRenderer.invoke(IPC.start),
   stop: () => ipcRenderer.invoke(IPC.stop),
   calibrate: () => ipcRenderer.invoke(IPC.calibrate),
+  cancelCalibrate: () => ipcRenderer.invoke(IPC.cancelCalibrate),
   fallback: (input) => ipcRenderer.invoke(IPC.fallback, input),
   setMode: (mode) => ipcRenderer.invoke(IPC.setMode, mode),
   exportLog: (format) => ipcRenderer.invoke(IPC.exportLog, format),

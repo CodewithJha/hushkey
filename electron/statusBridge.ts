@@ -22,20 +22,28 @@ export async function startStatusBridge(
       res.writeHead(405).end();
       return;
     }
-    const url = req.url ?? '/';
+    const path = (req.url ?? '/').split('?')[0] ?? '/';
     const body =
-      url === '/status' ? source.status() : url === '/summary' ? source.summary() : url === '/health' ? { ok: true } : null;
+      path === '/status' ? source.status() : path === '/summary' ? source.summary() : path === '/health' ? { ok: true } : null;
     if (body === null) {
       res.writeHead(404, { 'content-type': 'application/json' }).end(JSON.stringify({ error: 'not found' }));
       return;
     }
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body));
+    res
+      .writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+      })
+      .end(JSON.stringify(body));
   });
   return new Promise((resolve) => {
     server.once('error', () => resolve(null));
     server.listen(port, '127.0.0.1', () => {
+      const addr = server.address();
+      const bound = typeof addr === 'object' && addr ? addr.port : port;
       resolve({
-        url: 'http://127.0.0.1:' + port,
+        url: 'http://127.0.0.1:' + bound,
         close: () => new Promise<void>((r) => server.close(() => r())),
       });
     });

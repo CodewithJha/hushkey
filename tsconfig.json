@@ -16,5 +16,6 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["src", "electron", "tests", "scripts", "vitest.config.ts", "eslint.config.mjs"]
+  "include": ["src", "electron", "tests", "scripts", "vitest.config.ts", "eslint.config.mjs"],
+  "exclude": ["tests/ui"]
 }

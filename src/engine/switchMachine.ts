@@ -47,6 +47,29 @@ export interface SuppressedEvent {
   at: number;
 }
 
+/** Live, privacy-safe gesture progress for the workbench instruments. No raw traces. */
+export interface LiveGesture {
+  exhaleMs: number;
+  exhaleTargetMs: number;
+  /** 0..1 progress of the current exhale toward NEXT_ITEM. */
+  exhaleProgress: number;
+  blinkHeldMs: number;
+  blinkTargetMs: number;
+  /** 0..1 progress of the current eye closure toward a held-blink SELECT. */
+  blinkProgress: number;
+  pendingDouble: boolean;
+}
+
+const IDLE_GESTURE: LiveGesture = {
+  exhaleMs: 0,
+  exhaleTargetMs: 0,
+  exhaleProgress: 0,
+  blinkHeldMs: 0,
+  blinkTargetMs: MIN_HELD_BLINK_MS,
+  blinkProgress: 0,
+  pendingDouble: false,
+};
+
 export class SwitchMachine {
   private readonly opts: SwitchMachineOptions;
   private profile: CalibrationProfile | null = null;
@@ -74,6 +97,27 @@ export class SwitchMachine {
 
   getProfile(): CalibrationProfile | null {
     return this.profile;
+  }
+
+  /** Current exhale and blink-hold progress, derived from timings only. */
+  live(now: number): LiveGesture {
+    if (!this.profile) return { ...IDLE_GESTURE, blinkTargetMs: this.heldThreshold() };
+    const cur = this.segmenter.current();
+    const exhaling = !!(cur && cur.direction === this.profile.exhaleDirection);
+    const target = this.profile.deliberateExhaleMs;
+    const amplitudeOk = exhaling && cur!.amplitude >= this.profile.breathAmplitude * 0.6;
+    const exhaleMs = amplitudeOk ? cur!.durationMs : 0;
+    const held = this.blinks.heldFor(now) ?? 0;
+    const blinkTarget = this.heldThreshold();
+    return {
+      exhaleMs,
+      exhaleTargetMs: target,
+      exhaleProgress: target > 0 ? Math.min(1, exhaleMs / target) : 0,
+      blinkHeldMs: held,
+      blinkTargetMs: blinkTarget,
+      blinkProgress: blinkTarget > 0 ? Math.min(1, held / blinkTarget) : 0,
+      pendingDouble: this.pendingBlinkAt !== null,
+    };
   }
 
   /** Process one gated frame; returns actions emitted by it. */

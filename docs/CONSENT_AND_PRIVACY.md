@@ -31,7 +31,8 @@ The SDK is created with `enableTelemetry: false`. The SDK documents telemetry as
 | --- | --- | --- |
 | Consent decision | `userData/consent.json` | granted yes/no, time, text version |
 | Calibration profile | `userData/calibration.json` | derived thresholds only (cycle and exhale durations, amplitude, direction, blink durations) |
-| Session log | memory; exportable as JSON or Markdown through the main-process save dialog (`hushkey:export-log`; no export button in the current UI) | events: session start/stop, consent, calibration outcome, readiness and quality band, talking on/off, actions and sources, suppressed gestures, SDK status text |
+| Session log | memory; exportable as JSON or Markdown from the workbench (`hushkey:export-log` save dialog in Electron, browser download in fallback mode) | events: session start/stop, consent, calibration outcome including cancel, readiness and quality band, talking on/off, actions and sources, suppressed gestures, SDK status text |
+| Alignment preview | renderer only, optional | live camera frames shown in the window for framing; never recorded or saved |
 
 Not stored: video, images, raw breathing traces, blink streams, names or other personal data.
 

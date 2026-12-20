@@ -80,8 +80,10 @@ The readiness states shown in the app match the engine: `uncalibrated`, `calibra
 | --- | --- |
 | Hands-free switch | A deliberate slow breath out moves to the next item. A held blink (at least 600 ms, or longer if the person's natural blinks are long) or a double blink (two short blinks within 700 ms) selects the current item. |
 | Switch actions | Gestures emit `NEXT_ITEM` and `SELECT`. `BACK`, `PAUSE` and `RESUME`, plus `NEXT_ITEM` and `SELECT`, are also available through dwell, keyboard and caregiver fallbacks. A 1.2 s cooldown after each gesture action blocks accidental repeats. |
-| Personal calibration | Learns resting breath timing, breath amplitude, exhale direction and natural blink length for each person. |
-| Honest readiness | Always shows whether the switch is uncalibrated, calibrating, ready, low signal, or paused, and why. |
+| Personal calibration | Learns resting breath timing, breath amplitude, exhale direction and natural blink length for each person. Cancel stops calibration in the engine and restores the previous profile when one exists. |
+| Honest readiness | Always shows whether the switch is uncalibrated, calibrating, ready, low signal, or paused, and why. A breath ribbon, blink-hold meter and signal gauge show why input is active or gated. |
+| Alignment preview | Optional local camera preview during calibration and low-signal states. It is never recorded or saved. |
+| Session log export | The workbench can export the local event log as JSON or Markdown. In Keyboard + Dwell Fallback Mode the browser downloads the file. |
 | Talking guard | Suppresses breath and blink gestures while the person is talking. |
 | Fallbacks | Dwell selection, keyboard input, and caregiver controls, so the app stays usable when the camera signal is weak, and so Back, Pause and Resume are always reachable. |
 | Desktop app | Electron app with the native SmartSpectra runtime for live sensing. |
@@ -150,7 +152,7 @@ The built interface in `dist/renderer/` can also be opened in a normal browser (
 ```bash
 npm run typecheck       # installs renderer/site deps (install:ui), then typechecks core, renderer UI and site
 npm run lint            # ESLint
-npm test                # unit tests (Vitest)
+npm test                # unit and UI tests (Vitest)
 npm run build:core      # Electron main, preload and dist/renderer/smartspectra.js
 npm run build:renderer  # builds renderer/ and copies it into dist/renderer/ (keeps smartspectra.js)
 npm run build:site      # builds the showcase site into site/dist/ (base /hushkey/)
@@ -193,7 +195,8 @@ Live SmartSpectra sensing needs the native SDK runtime, which runs only in the d
 - **Camera.** After consent, the operating system's camera permission prompt appears before the camera opens, and the system camera indicator shows when it is in use.
 - **Telemetry.** SDK telemetry is turned off with `enableTelemetry: false`. By default the SDK would send session summaries and device readiness reports to Presage; with telemetry off, it sends none.
 - **Stored locally.** The calibration profile (`calibration.json`, derived thresholds only, no signal data) and the consent decision stay in the app's data folder on the user's computer.
-- **Session log.** The app keeps a local event log of gesture triggers, readiness changes, fallback use and calibration outcomes. It never records video, images, raw signal traces, names or other personal data. The main process can export it as JSON or Markdown through a save dialog (`hushkey:export-log`); the current workbench UI does not yet show an export button.
+- **Session log.** The app keeps a local event log of gesture triggers, readiness changes, fallback use and calibration outcomes. It never records video, images, raw signal traces, names or other personal data. The workbench **Export JSON** and **Export Markdown** controls save the log. In the Electron app this uses a save dialog (`hushkey:export-log`). In Keyboard + Dwell Fallback Mode the browser downloads the file.
+- **Alignment preview.** An optional small camera preview can be shown during calibration and low-signal states so the person can frame themselves. The preview stays in the window and is never recorded or saved.
 - **Local status bridge.** A read-only status endpoint on `127.0.0.1` shows the current status and session summary to caregiver tools or judges on the same computer. It never serves video, frames or raw signals, and other machines cannot reach it.
 - **Withdrawing consent.** "Stop camera & withdraw consent" in the caregiver panel stops the camera and the session and records consent as withdrawn.
 - **Stopping.** Quitting the app shuts down the native SDK sessions.

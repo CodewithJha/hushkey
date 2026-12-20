@@ -5,7 +5,7 @@
 import { Calibration, type CalibrationProfile, type CalibrationStatus } from './calibration';
 import { SessionLogger } from './sessionLogger';
 import { SignalGate, type GateContext } from './signalGate';
-import { SwitchMachine, type FallbackInput } from './switchMachine';
+import { SwitchMachine, type FallbackInput, type LiveGesture } from './switchMachine';
 import type { GatedFrame, QualityBand, Readiness, SignalFrame, SwitchEvent } from './types';
 
 export type Mode = 'reading' | 'phrases' | 'media' | 'help';
@@ -21,6 +21,8 @@ export interface EngineStatus {
   calibration: CalibrationStatus;
   calibrated: boolean;
   sdk: SdkStatus;
+  /** Live exhale and blink-hold progress. Timings only; never raw traces. */
+  gesture: LiveGesture;
 }
 
 export interface SdkStatus {
@@ -62,6 +64,7 @@ export class HushkeyController {
   setProfile(profile: CalibrationProfile | null): void {
     this.profile = profile;
     this.machine.setProfile(profile);
+    this.calibration.adopt(profile);
   }
 
   getProfile(): CalibrationProfile | null {
@@ -96,6 +99,16 @@ export class HushkeyController {
     return s;
   }
 
+  /** Stop calibration and restore the previous profile, if any. */
+  cancelCalibration(): CalibrationStatus {
+    const phase = this.calibration.currentPhase;
+    const s = this.calibration.cancel();
+    if (phase === 'rest' || phase === 'prompt_slow_exhale' || phase === 'failed') {
+      this.logger.record({ kind: 'calibration_cancelled', at: this.clock() });
+    }
+    return s;
+  }
+
   setValidation(code: number): void {
     this.validationCode = code;
   }
@@ -121,6 +134,7 @@ export class HushkeyController {
 
   tick(now = this.clock()): ControllerOutput {
     let events: SwitchEvent[] = [];
+    if (this.running) this.noteStale(now);
     if (this.running && this.isCalibrating()) {
       const before = this.calibration.currentPhase;
       const s = this.calibration.tick(now);
@@ -184,7 +198,27 @@ export class HushkeyController {
       calibration: this.calibration.status(),
       calibrated: this.profile !== null,
       sdk: this.sdk,
+      gesture: this.machine.live(this.clock()),
     };
+  }
+
+  /** When frames stop arriving, mark the last gated frame stale so the UI stays honest. */
+  private noteStale(now: number): void {
+    if (!this.lastGated) return;
+    const stale = this.gate.readinessWithoutFrame(this.context(this.isCalibrating()), now);
+    if (stale.reason !== 'stale') return;
+    if (this.lastGated.readiness === 'low_signal' && this.lastGated.reason === 'stale') return;
+    this.lastGated = {
+      ...this.lastGated,
+      readiness: stale.readiness,
+      reason: stale.reason,
+      breathUsable: false,
+      blinkUsable: false,
+      talking: false,
+      breathTrace: [],
+      blink: [],
+    };
+    this.noteReadiness(this.lastGated);
   }
 
   private isCalibrating(): boolean {
