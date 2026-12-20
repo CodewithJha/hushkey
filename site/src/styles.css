@@ -674,8 +674,14 @@ kbd {
 }
 
 @media (max-width: 720px) {
+  .site-header {
+    flex-wrap: wrap;
+  }
   .site-header nav {
-    display: none;
+    display: flex;
+    order: 3;
+    width: 100%;
+    gap: 12px 16px;
   }
   .hero-stats {
     grid-template-columns: 1fr;

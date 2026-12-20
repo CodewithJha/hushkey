@@ -326,9 +326,11 @@ export function Workbench({ engine, onRecalibrate }: Props) {
               ))}
             </div>
             <p className="text-mist-dim text-lg">
-              {engine.usingCamera
-                ? 'Slow breath out: next item. Held or double blink: select. The ribbons above show progress toward those actions.'
-                : 'No live signal is shown because no camera is running. Tab, arrows, Enter, Space and dwell still work.'}
+              {engine.pausedByCaregiver
+                ? 'Paused by caregiver. Keyboard, dwell, click, breath and blink wait until resume.'
+                : engine.usingCamera
+                  ? 'Slow breath out: next item. Held or double blink: select. The ribbons above show progress toward those actions.'
+                  : 'No live signal is shown because no camera is running. Tab, arrows, Enter, Space and dwell still work.'}
             </p>
           </section>
         )}
@@ -528,7 +530,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
               Caregiver control
             </h2>
             <p className="text-mist-dim mt-2 text-xl">
-              Breath and blink actions are paused. Use the mouse, touch or keyboard directly.
+              Keyboard, dwell, click, breath and blink are paused. This caregiver panel still works.
             </p>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <button

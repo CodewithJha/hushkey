@@ -75,7 +75,9 @@ export function Instruments({ engine }: Props) {
             ? 'Talking detected. Gestures wait until speech ends.'
             : camera
               ? engine.status?.reason?.replace(/_/g, ' ') ?? 'Waiting for a camera frame.'
-              : 'No camera in this mode. Keyboard and dwell stay live.'}
+              : engine.pausedByCaregiver
+                ? 'Paused by caregiver. Resume from the caregiver panel.'
+                : 'No camera in this mode. Keyboard and dwell stay live.'}
         </p>
       </div>
     </section>

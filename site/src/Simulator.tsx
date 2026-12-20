@@ -71,6 +71,7 @@ export function Simulator() {
   const talkingSuppressed = talking || now < talkHoldUntil;
   const readiness: Readiness = paused ? 'paused' : talkingSuppressed ? 'talking' : lowLight ? 'low_signal' : 'ready';
   const gesturesOpen = readiness === 'ready';
+  const switchOpen = !paused;
   const confidence = lowLight ? 28 : talkingSuppressed ? 61 : 84;
 
   const items: Item[] = useMemo(() => {
@@ -135,6 +136,10 @@ export function Simulator() {
 
   const activate = useCallback(
     (id: string, how: string) => {
+      if (paused) {
+        push(how + ' blocked · Caregiver pause is on. Resume from the caregiver panel.');
+        return;
+      }
       dwellLockUntil.current = performance.now() + 900;
       if (id === 'back') {
         goHome();
@@ -220,7 +225,7 @@ export function Simulator() {
         push(how + ' → caregiver acknowledged the alert');
       }
     },
-    [view, goHome, push, muted, playing, stopSound, volume, chimeOn],
+    [view, goHome, push, muted, playing, stopSound, volume, chimeOn, paused],
   );
 
   const fireNext = useCallback(
@@ -244,7 +249,7 @@ export function Simulator() {
   );
 
   const blockedReason = (): string | null => {
-    if (paused) return 'Caregiver pause is on. Breath and blink wait; override still works.';
+    if (paused) return 'Caregiver pause is on. Keyboard, dwell, click, breath and blink wait.';
     if (talkingSuppressed) return 'Talking suppressed. Gestures wait 800 ms after speech.';
     if (lowLight) return 'Low signal. Confidence is below 45/100. Use keyboard, dwell, or caregiver controls.';
     if (performance.now() < cooldownUntil.current) return 'Cooldown after the last switch action.';
@@ -263,8 +268,8 @@ export function Simulator() {
     else fireSelect(how);
   };
 
-  const live = useRef({ tryGesture, fireSelect, activate, push, items, view });
-  live.current = { tryGesture, fireSelect, activate, push, items, view };
+  const live = useRef({ tryGesture, fireSelect, activate, push, items, view, paused, switchOpen });
+  live.current = { tryGesture, fireSelect, activate, push, items, view, paused, switchOpen };
 
   const startExhale = () => {
     if (holdingExhale.current) return;
@@ -342,14 +347,27 @@ export function Simulator() {
       } else if (e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         if (!inside) return;
         e.preventDefault();
+        if (!live.current.switchOpen) {
+          live.current.push((e.key === 'Tab' ? 'Tab' : 'Arrow') + ' blocked · Caregiver pause is on.');
+          return;
+        }
         setFocus((f) => (f + (e.shiftKey ? -1 : 1) + live.current.items.length) % live.current.items.length);
         live.current.push((e.key === 'Tab' ? 'Tab' : 'Arrow') + ' → next item');
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
         if (!inside) return;
         e.preventDefault();
+        if (!live.current.switchOpen) {
+          live.current.push('Arrow blocked · Caregiver pause is on.');
+          return;
+        }
         setFocus((f) => (f - 1 + live.current.items.length) % live.current.items.length);
-      } else if (e.key === 'Escape' && live.current.view !== 'home') {
-        live.current.activate('back', 'Esc');
+      } else if (e.key === 'Escape') {
+        if (live.current.view !== 'home') {
+          live.current.activate('back', 'Esc');
+        } else if (inside) {
+          root.blur();
+          live.current.push('Esc → left the simulator');
+        }
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -372,6 +390,7 @@ export function Simulator() {
   useEffect(() => stopDwell, []);
 
   const startDwell = (id: string) => {
+    if (!switchOpen) return;
     if (performance.now() < dwellLockUntil.current) return;
     stopDwell();
     setFocus(Math.max(0, items.findIndex((it) => it.id === id)));
@@ -436,7 +455,7 @@ export function Simulator() {
         <div>
           <p className="eyebrow">Playable switch</p>
           <p className="sim-keys">
-            Hold <kbd>Space</kbd> to exhale · <kbd>Enter</kbd> to blink-select · dwell 1.6 s · caregiver always reachable
+            Hold <kbd>Space</kbd> to exhale · <kbd>Enter</kbd> to blink-select · dwell 1.6 s · <kbd>Esc</kbd> leaves the simulator · caregiver always reachable
           </p>
         </div>
         <div className={'readiness readiness-' + readiness} role="status">
@@ -514,7 +533,10 @@ export function Simulator() {
           </div>
           {!gesturesOpen && (
             <p className="gate-note" role="status">
-              {blockedReason()} Fallback handoff: Tab, dwell, click, and caregiver controls still work.
+              {blockedReason()}{' '}
+              {paused
+                ? 'Resume from the caregiver panel to continue.'
+                : 'Fallback handoff: Tab, dwell, click, and caregiver controls still work.'}
             </p>
           )}
         </div>
@@ -638,7 +660,7 @@ export function Simulator() {
         <div className="care-layer" role="dialog" aria-modal="true" aria-labelledby="care-title">
           <div className="care-panel">
             <h3 id="care-title">Caregiver control</h3>
-            <p>Breath and blink actions are paused. This panel still works while paused.</p>
+            <p>Keyboard, dwell, click, breath and blink are paused. This panel still works while paused.</p>
             <div className="care-actions">
               <button
                 type="button"
