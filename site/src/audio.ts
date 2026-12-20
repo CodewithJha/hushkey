@@ -152,7 +152,11 @@ let voice: SpeechSynthesisVoice | null = null;
 let muted = false;
 
 export function speechSupported(): boolean {
-  return typeof window !== 'undefined' && 'speechSynthesis' in window;
+  try {
+    return typeof window !== 'undefined' && !!window.speechSynthesis && typeof window.speechSynthesis.speak === 'function';
+  } catch {
+    return false;
+  }
 }
 
 export function setSpeechMuted(next: boolean): void {

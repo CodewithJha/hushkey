@@ -126,6 +126,6 @@ At startup `electron/env.ts` loads `.env` (working directory, then app root, the
 
 Consent screen, personal calibration screen, and the switch workbench with Reading, Quick Phrases, Media and Call for Help, plus the caregiver override panel, session-log export, and switch instruments (exhale ribbon, blink-hold meter, signal gauge). It talks to `window.hushkey` and starts `window.HushkeyCamera` after consent. Cancel calibration calls `hushkey:cancel-calibrate`. Without the Electron bridge (plain browser) it runs in Keyboard + Dwell Fallback Mode and shows no simulated signals. Export in that mode downloads a local UI event log.
 
-## Showcase site (`site/`, React + Vite + React Three Fiber)
+## Showcase site (`site/`, React + Vite)
 
-Static site for GitHub Pages with an interactive keyboard/dwell preview. It does not use the camera or the SDK.
+Static site for GitHub Pages with a browser simulator for keyboard, dwell, and simulated breath/blink. It does not use the camera or the SDK.

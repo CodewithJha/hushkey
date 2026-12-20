@@ -93,7 +93,7 @@ The readiness states shown in the app match the engine: `uncalibrated`, `calibra
 | Talking guard | Suppresses breath and blink gestures while the person is talking. |
 | Fallbacks | Dwell selection, keyboard input, and caregiver controls, so the app stays usable when the camera signal is weak, and so Back, Pause and Resume are always reachable. |
 | Desktop app | Electron app with the native SmartSpectra runtime for live sensing. |
-| Hosted site | GitHub Pages site with documentation and a keyboard/dwell preview. It does not run SmartSpectra. |
+| Hosted site | GitHub Pages site with documentation and a browser simulator for keyboard, dwell, and simulated breath/blink. It does not run SmartSpectra. |
 
 ## Presage SmartSpectra usage
 
@@ -161,6 +161,7 @@ The built interface in `dist/renderer/` can also be opened in a normal browser (
 npm run typecheck       # installs renderer/site deps (install:ui), then typechecks core, renderer UI and site
 npm run lint            # ESLint
 npm test                # 72 unit and UI tests (Vitest, 15 files)
+npm run test:e2e        # Playwright end-to-end tests for the renderer and showcase site
 npm run build:core      # Electron main, preload and dist/renderer/smartspectra.js
 npm run build:renderer  # builds renderer/ and copies it into dist/renderer/ (keeps smartspectra.js)
 npm run build:site      # builds the showcase site into site/dist/ (base /hushkey/)
@@ -169,6 +170,8 @@ npm run check           # typecheck, lint, tests and the full build
 ```
 
 `npm test` currently reports **72 passing tests** across **15 files**, covering the signal gate, breath and blink trackers, calibration (including cancel), the switch machine, the session logger, the local status bridge, `.env` loading, and the fallback workbench UI.
+
+`npm run test:e2e` currently reports **28 passing Playwright tests**: 18 for the Electron renderer UI and 10 for the GitHub Pages showcase served at `/hushkey/`.
 
 ## Screenshots
 
@@ -198,23 +201,25 @@ Workbench screenshots below were captured from the built renderer in **Keyboard 
 | --- | --- |
 | ![Showcase site hero](docs/assets/showcase-hero.png) | ![Showcase site on a mobile viewport](docs/assets/showcase-mobile.png) |
 
-| Showcase interactive preview (desktop) | Showcase interactive preview (mobile) |
+| Showcase breath/blink simulator (desktop) | Showcase breath/blink simulator (mobile) |
 | --- | --- |
-| ![Showcase interactive preview](docs/assets/showcase-preview.png) | ![Showcase interactive preview on mobile](docs/assets/showcase-mobile-preview.png) |
+| ![Showcase breath and blink simulator](docs/assets/showcase-preview.png) | ![Showcase simulator on a mobile viewport](docs/assets/showcase-mobile-preview.png) |
 
-![Showcase preview speaking a Quick Phrase](docs/assets/showcase-preview-phrases.png)
+![Showcase simulator speaking a Quick Phrase](docs/assets/showcase-preview-phrases.png)
+
+Showcase screenshots were captured from the current GitHub Pages build. The hosted simulator uses keyboard, dwell, and simulated breath/blink. It does not open a camera.
 
 ## Desktop app and hosted site
 
 | | Desktop Electron app | GitHub Pages site |
 | --- | --- | --- |
 | Live SmartSpectra sensing | Yes | No |
-| Breath and blink switch | Yes | Preview only |
+| Breath and blink switch | Yes, from live SmartSpectra signals | Simulated with Space / Enter and on-screen buttons |
 | Keyboard and dwell control | Yes | Yes |
 | Needs an API key | Yes, for live sensing | No |
 | Needs a webcam | Yes, for live sensing | No |
 
-Live SmartSpectra sensing needs the native SDK runtime, which runs only in the desktop Electron app. The hosted site at [codewithjha.github.io/hushkey](https://codewithjha.github.io/hushkey/) provides the documentation and a keyboard/dwell preview of the workbench.
+Live SmartSpectra sensing needs the native SDK runtime, which runs only in the desktop Electron app. The hosted site at [codewithjha.github.io/hushkey](https://codewithjha.github.io/hushkey/) provides the documentation and a browser simulator. Hold Space to simulate a slow exhale, press Enter to simulate a held blink, and use the Talking, Low Light, and Caregiver Pause controls to see the same gates.
 
 ## Consent and data handling
 
@@ -232,7 +237,7 @@ Live SmartSpectra sensing needs the native SDK runtime, which runs only in the d
 
 ## Continuous integration
 
-- **CI** runs on pushes and pull requests to `main` with Node 22: install, then `npm run check` (typecheck, lint, 72 unit and UI tests, full build of core, renderer and site), then verifies the build outputs.
+- **CI** runs on pushes and pull requests to `main` with Node 22: install, then `npm run check` (typecheck, lint, 72 unit and UI tests, full build of core, renderer and site), then verifies the build outputs, then runs the 28 Playwright end-to-end tests.
 - **Pages** builds the site with Node 22 and deploys `site/dist/` to GitHub Pages on pushes to `main`.
 
 ## License

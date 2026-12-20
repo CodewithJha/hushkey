@@ -151,10 +151,11 @@ export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack }: 
       },
       onClick: () => {
         stopDwell();
+        if (!enabled) return;
         itemsRef.current.find((it) => it.id === id)?.onSelect();
       },
     }),
-    [startDwell, stopDwell],
+    [enabled, startDwell, stopDwell],
   );
 
   const focusedId = items[safeIndex]?.id ?? null;
