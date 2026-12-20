@@ -148,7 +148,7 @@ The built interface in `dist/renderer/` can also be opened in a normal browser (
 ### Checks and builds
 
 ```bash
-npm run typecheck       # TypeScript checks for the core, the renderer UI and the site
+npm run typecheck       # installs renderer/site deps (install:ui), then typechecks core, renderer UI and site
 npm run lint            # ESLint
 npm test                # unit tests (Vitest)
 npm run build:core      # Electron main, preload and dist/renderer/smartspectra.js
