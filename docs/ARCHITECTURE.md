@@ -1,0 +1,131 @@
+# Hushkey: architecture
+
+## Overview
+
+```mermaid
+flowchart LR
+  subgraph Renderer["Renderer (UI)"]
+    UI["Hushkey UI"]
+    CAM["HushkeyCamera adapter<br/>@smartspectra/node-sdk/renderer"]
+  end
+  subgraph Preload["Preload (sandboxed)"]
+    API["window.hushkey<br/>(contextBridge)"]
+    SSB["SmartSpectra bridge<br/>@smartspectra/node-sdk/preload"]
+  end
+  subgraph Main["Electron main"]
+    IPC["IPC handlers + consent gate"]
+    SDK["SmartSpectra native SDK 3.5.0<br/>bindSmartSpectraIpc"]
+    ENG["Engine: gate -> calibration / switch machine -> session log"]
+    STORE["userData: consent.json, calibration.json"]
+    HTTP["Local status bridge<br/>127.0.0.1:47831"]
+  end
+  UI --> API --> IPC
+  CAM -- frames --> SSB -- IPC port --> SDK
+  SDK -- metrics --> CAM
+  CAM -- normalised SignalFrame --> API --> IPC --> ENG
+  IPC --> STORE
+  ENG --> HTTP
+  ENG -- status / action / calibration events --> API --> UI
+```
+
+This follows the official SmartSpectra Electron integration used by the SDK: the renderer captures camera frames through `@smartspectra/node-sdk/renderer`, the preload carries the MessagePort, and the main process runs the native SDK bound with `bindSmartSpectraIpc`.
+
+## Processes
+
+### Main (`electron/main.ts`)
+- Creates a sandboxed window (`contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`), blocks new windows and navigation.
+- Loads the native SDK lazily (`electron/sdkBridge.ts`); if it cannot load, the status reports the error and fallbacks still work.
+- Enforces consent: frames are ignored, the SDK config (API key) is withheld, and the camera permission handler refuses `media` until consent is recorded.
+- Drives `HushkeyController` and pushes `hushkey:status`, `hushkey:action` and `hushkey:calibration` to the UI.
+- Ticks the engine every 100 ms so calibration phases and double-blink windows advance without new frames.
+- Shuts native SDK sessions down before quit.
+
+### Preload (`electron/preload.ts`)
+- Exposes the typed `window.hushkey` API.
+- Imports `@smartspectra/node-sdk/preload` so the renderer SDK can reach the main process.
+
+### Renderer (`src/renderer/smartspectra.ts`)
+- `window.HushkeyCamera`: starts the real SDK with `enableTelemetry: false` and requests `CHEST_BREATHING`, `ABDOMEN_BREATHING`, `BREATHING_RATE`, `BLINKING`, `TALKING`.
+- Decodes metrics with `decodeMetrics` and converts them with `toSignalFrame` (`src/shared/metrics.ts`), then sends them with `reportFrames`.
+- Reports validation codes and SDK status. The preview stream callback reaches the UI hook, but the current UI does not display a camera preview; nothing is recorded.
+
+## Engine (`src/engine/`, pure TypeScript, no DOM)
+
+| Module | Responsibility |
+| --- | --- |
+| `types.ts` | Shared types: `SignalFrame`, `GatedFrame`, readiness, actions |
+| `signalGate.ts` | Confidence/stability/validation gating, talking hold, stale detection, readiness |
+| `breathSegmenter.ts` | Splits the breathing trace into inhale/exhale segments with smoothing and hysteresis |
+| `blinkTracker.ts` | Turns blink detections into blinks with durations and live held time |
+| `calibration.ts` | 15 s rest + slow-exhale prompt; personal thresholds and exhale direction |
+| `switchMachine.ts` | Slow exhale -> NEXT_ITEM; held/double blink -> SELECT; dwell/keyboard/caregiver fallbacks; cooldown |
+| `sessionLogger.ts` | Privacy-safe event log, JSON and Markdown export |
+| `controller.ts` | Wires everything into one session object with modes |
+
+### Signal flow
+
+```mermaid
+sequenceDiagram
+  participant SDK as SmartSpectra (renderer)
+  participant R as Renderer adapter
+  participant M as Main IPC
+  participant G as SignalGate
+  participant C as Calibration
+  participant S as SwitchMachine
+  participant L as SessionLogger
+  participant UI as UI
+  SDK->>R: metrics packet
+  R->>M: hushkey:frames [SignalFrame]
+  M->>G: process(frame, context)
+  G-->>M: GatedFrame (readiness, usable samples)
+  alt calibrating
+    M->>C: push(gated)
+    C-->>M: CalibrationStatus / profile
+  else calibrated
+    M->>S: push(gated)
+    S-->>M: SwitchEvent[]
+  end
+  M->>L: record events
+  M-->>UI: hushkey:status, hushkey:action, hushkey:calibration
+```
+
+### Switch machine rules
+
+- Gestures are evaluated only when readiness is `ready` and the person is not talking. Any gap resets half-finished gestures.
+- Slow exhale: the current breath segment moves in the calibrated exhale direction, lasts at least `deliberateExhaleMs`, and has at least 60% of resting amplitude. It fires once per segment.
+- Held blink: eyes closed for at least `max(600 ms, heldBlinkMs)`. Fires while still closed, or when the eyes reopen if no samples arrived in between.
+- Double blink: two blinks shorter than the held threshold whose starts are within 700 ms.
+- Cooldown: 1,200 ms after any action.
+- Fallbacks: dwell and keyboard are debounced at 300 ms and blocked while paused; caregiver override is never blocked.
+
+## Local status bridge
+
+`electron/statusBridge.ts` starts a read-only HTTP server on `127.0.0.1:47831`:
+
+| Route | Returns |
+| --- | --- |
+| `GET /health` | `{ "ok": true }` |
+| `GET /status` | Current `EngineStatus` (readiness, quality, mode, calibration, SDK status) |
+| `GET /summary` | Session log summary counts |
+
+It serves no video, frames or raw signals and is not reachable from other machines.
+
+## IPC contract (`src/shared/ipc.ts`)
+
+See the `HushkeyApi` interface.
+
+## Configuration
+
+At startup `electron/env.ts` loads `.env` (working directory, then app root, then the executable folder when packaged) unless `PRESAGE_API_KEY` is already set, and never overrides existing variables.
+
+## Build
+
+`npm run build:core` bundles main and preload as CommonJS and the renderer adapter as an IIFE with esbuild. `@smartspectra/node-sdk` stays external in main because it loads native libraries through koffi, and it copies the adapter to `renderer/public/smartspectra.js` for the Vite dev server. `npm run build:renderer` builds the React UI in `renderer/` and copies `renderer/dist/*` into `dist/renderer/` without removing `smartspectra.js`. `npm run build:site` builds `site/` into `site/dist/` with base `/hushkey/`. `npm run build` runs the three in that order.
+
+## UI (`renderer/`, React + Vite)
+
+Consent screen, personal calibration screen, and the switch workbench with Reading, Quick Phrases, Media and Call for Help, plus the caregiver override panel. It talks to `window.hushkey` and starts `window.HushkeyCamera` after consent. Without the Electron bridge (plain browser) it runs in Keyboard + Dwell Fallback Mode and shows no simulated signals.
+
+## Showcase site (`site/`, React + Vite + React Three Fiber)
+
+Static site for GitHub Pages with an interactive keyboard/dwell preview. It does not use the camera or the SDK.

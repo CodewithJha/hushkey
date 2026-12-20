@@ -1,0 +1,116 @@
+# Hushkey: product specification
+
+**Hushkey** is a hands-free switch for people with limited hand mobility. A normal webcam reads two deliberate, calm signals through the Presage SmartSpectra SDK: a slow breath out moves to the next item, and a held blink or a double blink selects it. Every action also has a dwell, keyboard and caregiver fallback, so the person is never stuck if the camera signal is poor.
+
+Entry for the Presage SmartSpectra SDK Challenge: Round Two on DEV, aiming at **Best Accessibility or Wellbeing Use**.
+
+> Hushkey is an access tool. It is not a medical device and makes no diagnosis, monitoring or treatment claims.
+
+## 1. Who it is for
+
+- People who cannot reliably use a mouse, keyboard or touch screen: spinal cord injury, ALS/MND, muscular dystrophy, stroke, cerebral palsy, limb difference, temporary injury.
+- Caregivers who set the app up and can step in at any time.
+
+Assumptions we design for: the person can breathe deliberately and blink deliberately, can sit facing a screen, and may speak.
+
+## 2. Core interaction
+
+| Input | Meaning | Default rule |
+| --- | --- | --- |
+| Deliberate slow breath out | **Next item** | Exhale in the calibrated "out" direction lasting at least `deliberateExhaleMs` (at least 1.6x the person's resting exhale) with at least 60% of resting amplitude |
+| Held blink | **Select** | Eyes closed for at least `heldBlinkMs` (at least 600 ms, or 3x the person's natural blink) |
+| Double blink | **Select** | Two short blinks whose starts are within 700 ms |
+| Single natural blink | Nothing | Ignored on purpose |
+| Normal breathing | Nothing | Ignored on purpose |
+| Talking | Nothing | All breath and blink gestures are suppressed while talking (plus 800 ms after) |
+
+Scanning: items are highlighted one at a time. Slow exhale advances the highlight; select activates the highlighted item.
+
+## 3. Modes
+
+1. **Reading**: four original short passages in large type; the controls are Previous page, Next page, Smaller text, Larger text and Back to workspaces, and select activates the highlighted control.
+2. **Quick Phrases**: a grid of eight everyday phrases ("I need water", "Please adjust my pillow", "I'm comfortable", "Call my caregiver", "Yes", "No", "I am in pain", "Thank you"); select speaks the phrase with the Web Speech API and shows it in a large "Said:" line (or shows it on screen if speech is unavailable).
+3. **Media**: three ambient soundscapes (Soft rain, Slow ocean, Warm drone) generated on the device with the Web Audio API, plus Stop, Quieter, Louder and Back to workspaces.
+4. **Call for Help**: a workspace with a large CALL FOR HELP button; selecting it shows a full-width alert banner and plays a two-tone chime until a caregiver clears it. The alert is local to this screen; it does not call emergency services or send messages.
+
+Every workbench screen shows the current readiness badge and highlights the focused item.
+
+## 4. SmartSpectra signals used
+
+Requested metrics (`@smartspectra/node-sdk` 3.5.0):
+
+| Metric | Use |
+| --- | --- |
+| `CHEST_BREATHING` (upper trace) | Breathing movement trace used to find inhales and exhales |
+| `ABDOMEN_BREATHING` (lower trace) | Fallback trace when the chest trace is empty |
+| `BREATHING_RATE` | Confidence (0-100) used for signal-quality gating; the SDK marks >= 45 as stable |
+| `BLINKING` | Blink detection over time; blink durations are measured from it |
+| `TALKING` | Talking detection used to suppress gestures |
+
+## 5. Consent
+
+- On first launch, and whenever the consent text changes, a consent screen explains what the camera is used for, that processing is on-device, what is stored, and how to stop.
+- The camera is never requested before the person (or caregiver) explicitly agrees. The OS permission handler in the main process also refuses camera access without recorded consent.
+- Declining consent keeps the app usable with dwell, keyboard and caregiver inputs only.
+- Consent can be withdrawn from the caregiver panel; withdrawing stops the session.
+
+See [CONSENT_AND_PRIVACY.md](CONSENT_AND_PRIVACY.md).
+
+## 6. Calibration (personal thresholds)
+
+Calibration takes about 23 seconds:
+
+1. **Rest, 15 s**: "Breathe normally and blink normally." Hushkey learns the resting breath cycle, resting exhale duration, breath amplitude and natural blink duration.
+2. **Prompt, up to 8 s**: "Now take one slow, deliberate breath out." The longest clear segment during the prompt tells Hushkey which way the trace moves when this person breathes out (cameras and posture can invert the trace) and how long their slow exhale is.
+
+Derived thresholds:
+
+- `deliberateExhaleMs = max(1.6 x resting exhale, min(0.75 x prompted slow exhale, 3 x resting exhale))`
+- `heldBlinkMs = max(600 ms, 3 x natural blink)`
+
+If fewer than three clear breath segments are seen in the rest phase, or the slow exhale is not seen, calibration fails with a plain-language reason and can be retried. The profile stores derived thresholds only, locally.
+
+## 7. Signal quality and confidence gating
+
+Readiness is always visible and honest:
+
+| Readiness | When |
+| --- | --- |
+| `uncalibrated` | No personal profile yet |
+| `calibrating` | Calibration running |
+| `ready` | Calibrated, camera validation ok, stable trace, confidence at or above 45 |
+| `low_signal` | Camera validation not ok (no face, too dark, motion...), unstable samples, confidence below 45, no signal, or frames stopped for more than 2.5 s |
+| `paused` | Paused by the person or caregiver, or session stopped |
+
+When readiness is `low_signal`, breath and blink gestures are ignored and the UI says why and suggests a fix (light, position). Fallbacks keep working.
+
+## 8. Talking suppression
+
+When SmartSpectra detects talking (stable detections), breath and blink gestures are suppressed until 800 ms after the last talking detection, because speech changes breathing and blink patterns. The readiness badge shows "Talking Suppressed".
+
+## 9. Debounce and cooldown
+
+- After any emitted action, gesture actions are blocked for 1,200 ms.
+- A slow exhale fires once per exhale.
+- A held blink fires once per closure.
+- Repeated dwell or keyboard fallback input within 300 ms is ignored. The caregiver override is never blocked.
+
+## 10. Fallbacks
+
+| Fallback | How |
+| --- | --- |
+| **Dwell** | Resting the pointer (mouse, or an eye-gaze or head pointer that moves the mouse) on an item for 1.6 s selects it |
+| **Keyboard** | Tab or arrow keys move the focus, Enter or Space selects, Escape goes back to the workspaces |
+| **Caregiver override** | A "Caregiver override" button on every workbench screen opens a panel that pauses breath and blink actions and offers Resume, Go to workspaces (keep paused), Recalibrate, Stop camera & withdraw consent, and Clear help alert |
+
+Fallbacks work during low signal, before calibration and while talking.
+
+## 11. Session log for judges
+
+A local event log records session start/stop, consent decisions, calibration results, readiness changes with quality band, talking episodes, actions with their source, and suppressed gestures with the reason. It never stores video, images, raw traces or personal data. The main process can export it as JSON or Markdown through a save dialog; the current UI has no export button.
+
+## 12. Non-goals
+
+- No medical, diagnostic or health monitoring claims.
+- No cloud processing of video, no accounts.
+- No covert monitoring: nothing runs without explicit consent.
