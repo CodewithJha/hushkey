@@ -18,12 +18,13 @@ Built with the [Presage SmartSpectra SDK](https://smartspectra.presagetech.com/)
 
 Many switch users rely on a physical button, a sip-and-puff tube, or a head tracker. Those work well, but they need hardware, fitting, or reliable head movement. Almost every laptop already has a webcam, and breathing and blinking are movements many people can still control deliberately.
 
-Hushkey reads two live camera signals from SmartSpectra:
+Hushkey reads live camera signals from SmartSpectra:
 
 - the **chest breathing movement trace**, to spot a deliberate **slow breath out**;
-- **blink detection**, to spot a **held blink** or a **double blink**.
+- **blink detection**, to spot a **held blink** or a **double blink**;
+- **breathing-rate confidence**, **camera validation**, and **talking detection**, so the switch only acts when the signal can be trusted.
 
-It turns them into switch actions inside a calm on-screen workbench. It always shows whether the signal is good enough to trust, and it keeps working through keyboard and dwell fallbacks when the camera signal is weak.
+It turns those signals into switch actions inside a calm on-screen workbench. A breath ribbon, blink-hold meter and signal-quality gauge show why Next and Select can fire. Keyboard and dwell fallbacks keep working when the camera signal is weak.
 
 ## How it works
 
@@ -33,10 +34,10 @@ It turns them into switch actions inside a calm on-screen workbench. It always s
 flowchart LR
     CAM["Webcam<br/>(user-approved)"] --> SDK["@smartspectra/node-sdk<br/>breathing trace, breathing-rate confidence,<br/>blink detection, talking detection"]
     SDK --> GATE["Signal Quality Gate<br/>confidence, stability, staleness,<br/>camera validation, talking"]
-    GATE --> CAL["Personal Calibration<br/>15 s rest + one slow breath out"]
+    GATE --> CAL["Personal Calibration<br/>15 s rest + one slow breath out<br/>cancel restores the previous profile"]
     CAL --> SM["Switch State Machine<br/>slow exhale, held blink, double blink"]
     GATE --> SM
-    SM --> WB["Calm Workbench<br/>Next (slow exhale), Select (held or double blink)"]
+    SM --> WB["Calm Workbench<br/>Next (slow exhale), Select (held or double blink)<br/>instruments, four workspaces, session-log export"]
     FB["Fallbacks<br/>dwell, keyboard, caregiver<br/>Next, Select, Back, Pause, Resume"] --> WB
     GATE -. "low signal: breath and blink gestures pause" .-> FB
 ```
@@ -44,9 +45,9 @@ flowchart LR
 1. **Webcam.** The camera starts only after the user chooses to start sensing, and the operating system's camera permission prompt and indicator apply.
 2. **SmartSpectra SDK.** The renderer runs `@smartspectra/node-sdk/renderer`, which sends frames to the native runtime in the Electron main process over the SDK's IPC bridge. Metrics packets are decoded and normalised into plain signal frames.
 3. **Signal Quality Gate.** Each frame is checked for breathing-rate confidence (at least 45 out of 100, the SDK's own stability threshold), stable samples, freshness (a frame older than 2.5 s counts as stale), the SDK's camera validation status, and talking. While the person is talking, breath and blink gestures are suppressed so ordinary speech does not trigger the switch.
-4. **Personal Calibration.** For 15 seconds the app learns the person's resting breath cycle, breath amplitude and natural blink length. Then it asks for one deliberate slow breath out, which tells it which way the trace moves on exhale for this person and camera, and how long their slow exhale is. Thresholds are derived from that person, not from fixed values.
-5. **Switch State Machine.** It turns a slow exhale, a held blink, or a double blink into switch actions, with timing guards so natural breathing and natural blinks do not fire it.
-6. **Calm Workbench and Fallbacks.** The workbench has four workspaces (Reading, Quick Phrases, Media, Call for Help) and always shows the readiness state. Dwell selection, keyboard input, and caregiver controls stay available at all times.
+4. **Personal Calibration.** For 15 seconds the app learns the person's resting breath cycle, breath amplitude and natural blink length. Then it asks for one deliberate slow breath out, which tells it which way the trace moves on exhale for this person and camera, and how long their slow exhale is. Thresholds are derived from that person, not from fixed values. Cancel stops calibration in the engine and restores the previous profile when one exists.
+5. **Switch State Machine.** It turns a slow exhale, a held blink, or a double blink into switch actions, with timing guards so natural breathing and natural blinks do not fire it. Live exhale and blink-hold progress drive the workbench instruments.
+6. **Calm Workbench and Fallbacks.** The workbench has four workspaces (Reading, Quick Phrases, Media, Call for Help), always shows the readiness state, and can export the local session log. Dwell selection, keyboard input, and caregiver controls stay available at all times.
 
 ### Gesture and fallback state machine
 
@@ -72,7 +73,7 @@ stateDiagram-v2
     Fallbacks --> Ready : signal-based control resumes
 ```
 
-The readiness states shown in the app match the engine: `uncalibrated`, `calibrating`, `ready`, `low_signal` and `paused`.
+The readiness states shown in the app match the engine: `uncalibrated`, `calibrating`, `ready`, `low_signal` and `paused`. The workbench also shows **Keyboard + Dwell**, **Talking Suppressed**, and **Paused by caregiver** when those apply.
 
 ## Features
 
@@ -80,10 +81,15 @@ The readiness states shown in the app match the engine: `uncalibrated`, `calibra
 | --- | --- |
 | Hands-free switch | A deliberate slow breath out moves to the next item. A held blink (at least 600 ms, or longer if the person's natural blinks are long) or a double blink (two short blinks within 700 ms) selects the current item. |
 | Switch actions | Gestures emit `NEXT_ITEM` and `SELECT`. `BACK`, `PAUSE` and `RESUME`, plus `NEXT_ITEM` and `SELECT`, are also available through dwell, keyboard and caregiver fallbacks. A 1.2 s cooldown after each gesture action blocks accidental repeats. |
-| Personal calibration | Learns resting breath timing, breath amplitude, exhale direction and natural blink length for each person. Cancel stops calibration in the engine and restores the previous profile when one exists. |
-| Honest readiness | Always shows whether the switch is uncalibrated, calibrating, ready, low signal, or paused, and why. A breath ribbon, blink-hold meter and signal gauge show why input is active or gated. |
+| Live instruments | The workbench shows an exhale-cadence ribbon, a blink-hold meter, and a signal-quality gauge. Values come from derived timings and quality bands, never from raw traces. |
+| Personal calibration | Learns resting breath timing, breath amplitude, exhale direction and natural blink length for each person. Cancel stops calibration in the engine (`hushkey:cancel-calibrate`) and restores the previous profile when one exists. |
+| Honest readiness | Always shows whether the switch is uncalibrated, calibrating, ready, low signal, or paused, and why. |
 | Alignment preview | Optional local camera preview during calibration and low-signal states. It is never recorded or saved. |
-| Session log export | The workbench can export the local event log as JSON or Markdown. In Keyboard + Dwell Fallback Mode the browser downloads the file. |
+| Reading | Four original large-type pages with Previous / Next, Smaller / Larger text, High contrast, and a page progress bar. |
+| Quick Phrases | Eight everyday phrases spoken with the Web Speech API and shown on a large "Said:" line. Mute speech keeps the on-screen line. |
+| Media | Soft rain, Slow ocean and Warm drone, generated on the device with the Web Audio API, plus Stop, Quieter and Louder. |
+| Call for Help | A local full-width alert banner and repeating chime until a caregiver acknowledges it. It does not call emergency services or send messages. |
+| Session log export | The workbench can export the local event log as JSON or Markdown. In the Electron app this uses a save dialog (`hushkey:export-log`). In Keyboard + Dwell Fallback Mode the browser downloads the file. |
 | Talking guard | Suppresses breath and blink gestures while the person is talking. |
 | Fallbacks | Dwell selection, keyboard input, and caregiver controls, so the app stays usable when the camera signal is weak, and so Back, Pause and Resume are always reachable. |
 | Desktop app | Electron app with the native SmartSpectra runtime for live sensing. |
@@ -111,8 +117,10 @@ The SmartSpectra Node SDK ships native runtimes for macOS Apple Silicon (`darwin
 ### Requirements
 
 - Node.js 22.12 or newer and npm
-- A webcam
-- A Presage SmartSpectra API key from [physiology.presagetech.com](https://physiology.presagetech.com/)
+- For live webcam sensing, calibration and SmartSpectra: a desktop computer with a webcam, the Electron app, and a Presage SmartSpectra API key from [physiology.presagetech.com](https://physiology.presagetech.com/)
+- Keyboard and dwell control work without a camera, including in a normal browser
+
+Live webcam sensing and `PRESAGE_API_KEY` calibration cannot run in a browser tab or on the hosted GitHub Pages site. Those surfaces stay in Keyboard + Dwell Fallback Mode and never invent camera signals.
 
 ### Install
 
@@ -143,7 +151,7 @@ export PRESAGE_API_KEY=your_presage_smartspectra_api_key_here
 npm start
 ```
 
-`npm start` runs the full build and then launches Electron. Give camera consent in the app ("I agree — start the camera") and allow camera access when the system asks, then follow the calibration prompts: sit and breathe normally for 15 seconds, then give one slow breath out when asked. Choosing "Use keyboard / dwell instead" opens the workbench in Keyboard + Dwell Fallback Mode.
+`npm start` runs the full build and then launches Electron. Give camera consent in the app ("I agree — start the camera") and allow camera access when the system asks, then follow the calibration prompts: sit and breathe normally for 15 seconds, then give one slow breath out when asked. Cancel returns to keyboard / dwell and restores the previous profile when one exists. Choosing "Use keyboard / dwell instead" opens the workbench in Keyboard + Dwell Fallback Mode.
 
 The built interface in `dist/renderer/` can also be opened in a normal browser (for example `npx serve dist/renderer`). There it runs in Keyboard + Dwell Fallback Mode, because live sensing needs the Electron bridge and the native SDK.
 
@@ -152,7 +160,7 @@ The built interface in `dist/renderer/` can also be opened in a normal browser (
 ```bash
 npm run typecheck       # installs renderer/site deps (install:ui), then typechecks core, renderer UI and site
 npm run lint            # ESLint
-npm test                # unit and UI tests (Vitest)
+npm test                # 72 unit and UI tests (Vitest, 15 files)
 npm run build:core      # Electron main, preload and dist/renderer/smartspectra.js
 npm run build:renderer  # builds renderer/ and copies it into dist/renderer/ (keeps smartspectra.js)
 npm run build:site      # builds the showcase site into site/dist/ (base /hushkey/)
@@ -160,21 +168,41 @@ npm run build           # build:core, then build:renderer, then build:site
 npm run check           # typecheck, lint, tests and the full build
 ```
 
+`npm test` currently reports **72 passing tests** across **15 files**, covering the signal gate, breath and blink trackers, calibration (including cancel), the switch machine, the session logger, the local status bridge, `.env` loading, and the fallback workbench UI.
+
 ## Screenshots
 
-| Consent screen (browser, fallback mode) | Switch workbench |
-| --- | --- |
-| ![Consent screen](docs/assets/consent-gate.png) | ![Workbench with the four workspaces](docs/assets/workbench-home.png) |
+Workbench screenshots below were captured from the built renderer in **Keyboard + Dwell Fallback Mode**. The breath ribbon, blink-hold meter and signal gauge are visible and honestly gated because no camera was running. Live SmartSpectra values need the Electron desktop app, a webcam, and `PRESAGE_API_KEY`.
 
-| Reading | Quick Phrases |
+| Consent screen (browser, fallback mode) | Desktop consent screen |
 | --- | --- |
-| ![Reading workspace](docs/assets/workbench-reading.png) | ![Quick Phrases workspace](docs/assets/workbench-phrases.png) |
+| ![Consent screen](docs/assets/consent-gate.png) | ![Electron consent screen](docs/assets/electron-consent.png) |
 
-| Call for Help | Caregiver override |
+| Switch workbench with instruments and export | Quick Phrases with speech controls |
 | --- | --- |
-| ![Call for Help alert](docs/assets/workbench-help.png) | ![Caregiver override dialog](docs/assets/caregiver-override.png) |
+| ![Workbench with instruments, export and four workspaces](docs/assets/workbench-home.png) | ![Quick Phrases workspace](docs/assets/workbench-phrases.png) |
 
-![Showcase site hero](docs/assets/showcase-hero.png)
+| Reading, high contrast and font controls | Session log export |
+| --- | --- |
+| ![Reading workspace in high contrast](docs/assets/workbench-reading.png) | ![Quick Phrases after exporting the session log](docs/assets/workbench-export.png) |
+
+| Media | Call for Help alert |
+| --- | --- |
+| ![Media workspace playing Soft rain](docs/assets/workbench-media.png) | ![Call for Help alert](docs/assets/workbench-help.png) |
+
+| Caregiver override |
+| --- |
+| ![Caregiver override dialog](docs/assets/caregiver-override.png) |
+
+| Showcase hero (desktop) | Showcase hero (mobile) |
+| --- | --- |
+| ![Showcase site hero](docs/assets/showcase-hero.png) | ![Showcase site on a mobile viewport](docs/assets/showcase-mobile.png) |
+
+| Showcase interactive preview (desktop) | Showcase interactive preview (mobile) |
+| --- | --- |
+| ![Showcase interactive preview](docs/assets/showcase-preview.png) | ![Showcase interactive preview on mobile](docs/assets/showcase-mobile-preview.png) |
+
+![Showcase preview speaking a Quick Phrase](docs/assets/showcase-preview-phrases.png)
 
 ## Desktop app and hosted site
 
@@ -183,8 +211,8 @@ npm run check           # typecheck, lint, tests and the full build
 | Live SmartSpectra sensing | Yes | No |
 | Breath and blink switch | Yes | Preview only |
 | Keyboard and dwell control | Yes | Yes |
-| Needs an API key | Yes | No |
-| Needs a webcam | Yes | No |
+| Needs an API key | Yes, for live sensing | No |
+| Needs a webcam | Yes, for live sensing | No |
 
 Live SmartSpectra sensing needs the native SDK runtime, which runs only in the desktop Electron app. The hosted site at [codewithjha.github.io/hushkey](https://codewithjha.github.io/hushkey/) provides the documentation and a keyboard/dwell preview of the workbench.
 
@@ -195,7 +223,7 @@ Live SmartSpectra sensing needs the native SDK runtime, which runs only in the d
 - **Camera.** After consent, the operating system's camera permission prompt appears before the camera opens, and the system camera indicator shows when it is in use.
 - **Telemetry.** SDK telemetry is turned off with `enableTelemetry: false`. By default the SDK would send session summaries and device readiness reports to Presage; with telemetry off, it sends none.
 - **Stored locally.** The calibration profile (`calibration.json`, derived thresholds only, no signal data) and the consent decision stay in the app's data folder on the user's computer.
-- **Session log.** The app keeps a local event log of gesture triggers, readiness changes, fallback use and calibration outcomes. It never records video, images, raw signal traces, names or other personal data. The workbench **Export JSON** and **Export Markdown** controls save the log. In the Electron app this uses a save dialog (`hushkey:export-log`). In Keyboard + Dwell Fallback Mode the browser downloads the file.
+- **Session log.** The app keeps a local event log of gesture triggers, readiness changes, fallback use and calibration outcomes, including cancel. It never records video, images, raw signal traces, names or other personal data. The workbench **Export JSON** and **Export Markdown** controls save the log. In the Electron app this uses a save dialog (`hushkey:export-log`). In Keyboard + Dwell Fallback Mode the browser downloads the file.
 - **Alignment preview.** An optional small camera preview can be shown during calibration and low-signal states so the person can frame themselves. The preview stays in the window and is never recorded or saved.
 - **Local status bridge.** A read-only status endpoint on `127.0.0.1` shows the current status and session summary to caregiver tools or judges on the same computer. It never serves video, frames or raw signals, and other machines cannot reach it.
 - **Withdrawing consent.** "Stop camera & withdraw consent" in the caregiver panel stops the camera and the session and records consent as withdrawn.
@@ -204,7 +232,7 @@ Live SmartSpectra sensing needs the native SDK runtime, which runs only in the d
 
 ## Continuous integration
 
-- **CI** runs on pushes and pull requests to `main` with Node 22: install, then `npm run check` (typecheck, lint, unit tests, full build of core, renderer and site), then verifies the build outputs.
+- **CI** runs on pushes and pull requests to `main` with Node 22: install, then `npm run check` (typecheck, lint, 72 unit and UI tests, full build of core, renderer and site), then verifies the build outputs.
 - **Pages** builds the site with Node 22 and deploys `site/dist/` to GitHub Pages on pushes to `main`.
 
 ## License

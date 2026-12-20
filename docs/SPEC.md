@@ -103,7 +103,7 @@ When SmartSpectra detects talking (stable detections), breath and blink gestures
 | --- | --- |
 | **Dwell** | Resting the pointer (mouse, or an eye-gaze or head pointer that moves the mouse) on an item for 1.6 s selects it |
 | **Keyboard** | Tab or arrow keys move the focus, Enter or Space selects, Escape goes back to the workspaces |
-| **Caregiver override** | A "Caregiver override" button on every workbench screen opens a panel that pauses breath and blink actions and offers Resume, Go to workspaces (keep paused), Recalibrate, Stop camera & withdraw consent, and Clear help alert |
+| **Caregiver override** | A "Caregiver override" button on every workbench screen opens a panel that pauses breath and blink actions and offers Resume, Go to workspaces (keep paused), Recalibrate, Stop camera & withdraw consent, Acknowledge help alert, and session-log export |
 
 Fallbacks work during low signal, before calibration and while talking.
 
