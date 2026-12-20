@@ -152,31 +152,44 @@ let voice: SpeechSynthesisVoice | null = null;
 let muted = false;
 
 export function speechSupported(): boolean {
-  return typeof window !== 'undefined' && 'speechSynthesis' in window;
+  try {
+    return typeof window !== 'undefined' && !!window.speechSynthesis && typeof window.speechSynthesis.speak === 'function';
+  } catch {
+    return false;
+  }
 }
 
 export function setSpeechMuted(next: boolean): void {
   muted = next;
-  if (muted && speechSupported()) window.speechSynthesis.cancel();
+  if (!muted || !speechSupported()) return;
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    /* SpeechSynthesis can be missing or throw in some environments. */
+  }
 }
 
 export function speechMuted(): boolean {
   return muted;
 }
 
-/** Speaks a phrase with the Web Speech API. Returns false if unsupported or muted. */
+/** Speaks a phrase with the Web Speech API. Returns false if unsupported, muted, or the API throws. */
 export function speak(text: string): boolean {
   if (!speechSupported() || muted) return false;
-  const synth = window.speechSynthesis;
-  if (!voice) {
-    const voices = synth.getVoices();
-    voice = voices.find((v) => v.lang.startsWith('en') && v.localService) ?? voices.find((v) => v.lang.startsWith('en')) ?? null;
+  try {
+    const synth = window.speechSynthesis;
+    if (!voice) {
+      const voices = synth.getVoices();
+      voice = voices.find((v) => v.lang.startsWith('en') && v.localService) ?? voices.find((v) => v.lang.startsWith('en')) ?? null;
+    }
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.92;
+    u.pitch = 1;
+    if (voice) u.voice = voice;
+    synth.speak(u);
+    return true;
+  } catch {
+    return false;
   }
-  synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.rate = 0.92;
-  u.pitch = 1;
-  if (voice) u.voice = voice;
-  synth.speak(u);
-  return true;
 }

@@ -11,3 +11,4 @@ renderer/public/smartspectra.js
 qa/
 test-results/
 playwright-report/
+blob-report/
