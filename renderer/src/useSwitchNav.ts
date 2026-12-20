@@ -1,0 +1,165 @@
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+
+export interface SwitchItem {
+  id: string;
+  /** Runs when the item is selected. */
+  onSelect: () => void;
+}
+
+export interface SwitchNavOptions {
+  items: SwitchItem[];
+  /** Disable scanning, e.g. on the consent screen before choosing. */
+  enabled?: boolean;
+  dwellMs?: number;
+  /** Called on BACK (Escape). */
+  onBack?: () => void;
+}
+
+export interface ItemProps {
+  'data-switch-id': string;
+  onPointerEnter: (e: ReactPointerEvent) => void;
+  onPointerLeave: () => void;
+  onPointerMove: (e: ReactPointerEvent) => void;
+  onClick: () => void;
+  style?: CSSProperties;
+}
+
+/**
+ * One- and two-switch navigation shared by keyboard, dwell and (via the
+ * Electron bridge) breath/blink input.
+ *  - next(): move focus to the next item (slow exhale, Tab, ArrowRight/Down)
+ *  - prev(): move focus back (Shift+Tab, ArrowLeft/Up)
+ *  - select(): activate the focused item (held blink, Enter, Space, dwell)
+ */
+export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack }: SwitchNavOptions) {
+  const [index, setIndex] = useState(0);
+  const [dwell, setDwell] = useState(0);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const indexRef = useRef(index);
+  indexRef.current = index;
+  const dwellTimer = useRef<number | null>(null);
+  const dwellRaf = useRef<number | null>(null);
+  const hoverId = useRef<string | null>(null);
+
+  const count = items.length;
+  const safeIndex = count === 0 ? 0 : index % count;
+
+  useEffect(() => {
+    if (index >= count && count > 0) setIndex(0);
+  }, [count, index]);
+
+  const next = useCallback(() => {
+    const n = itemsRef.current.length;
+    if (n) setIndex((i) => (i + 1) % n);
+  }, []);
+  const prev = useCallback(() => {
+    const n = itemsRef.current.length;
+    if (n) setIndex((i) => (i - 1 + n) % n);
+  }, []);
+  const focusId = useCallback((id: string) => {
+    const i = itemsRef.current.findIndex((it) => it.id === id);
+    if (i >= 0) setIndex(i);
+  }, []);
+  const select = useCallback(() => {
+    const list = itemsRef.current;
+    if (list.length) list[indexRef.current % list.length]?.onSelect();
+  }, []);
+
+  const stopDwell = useCallback(() => {
+    if (dwellTimer.current !== null) window.clearTimeout(dwellTimer.current);
+    if (dwellRaf.current !== null) cancelAnimationFrame(dwellRaf.current);
+    dwellTimer.current = null;
+    dwellRaf.current = null;
+    hoverId.current = null;
+    setDwell(0);
+  }, []);
+
+  const startDwell = useCallback(
+    (id: string) => {
+      if (!enabled) return;
+      stopDwell();
+      hoverId.current = id;
+      focusId(id);
+      const started = performance.now();
+      const tick = () => {
+        const p = Math.min(1, (performance.now() - started) / dwellMs);
+        setDwell(p);
+        if (p < 1) dwellRaf.current = requestAnimationFrame(tick);
+      };
+      dwellRaf.current = requestAnimationFrame(tick);
+      dwellTimer.current = window.setTimeout(() => {
+        const item = itemsRef.current.find((it) => it.id === id);
+        stopDwell();
+        item?.onSelect();
+      }, dwellMs);
+    },
+    [dwellMs, enabled, focusId, stopDwell],
+  );
+
+  useEffect(() => stopDwell, [stopDwell]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      switch (e.key) {
+        case 'Tab':
+          e.preventDefault();
+          if (e.shiftKey) prev();
+          else next();
+          break;
+        case 'ArrowRight':
+        case 'ArrowDown':
+          e.preventDefault();
+          next();
+          break;
+        case 'ArrowLeft':
+        case 'ArrowUp':
+          e.preventDefault();
+          prev();
+          break;
+        case 'Enter':
+        case ' ':
+          // Avoid double activation when a native button already has DOM focus.
+          if (target && target.tagName === 'BUTTON' && e.key === 'Enter') return;
+          e.preventDefault();
+          select();
+          break;
+        case 'Escape':
+          onBack?.();
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [enabled, next, prev, select, onBack]);
+
+  const itemProps = useCallback(
+    (id: string): ItemProps => ({
+      'data-switch-id': id,
+      onPointerEnter: (e) => {
+        if (e.pointerType === 'touch') return;
+        startDwell(id);
+      },
+      onPointerMove: (e) => {
+        if (e.pointerType === 'touch' && hoverId.current !== id) startDwell(id);
+      },
+      onPointerLeave: () => {
+        if (hoverId.current === id) stopDwell();
+      },
+      onClick: () => {
+        stopDwell();
+        itemsRef.current.find((it) => it.id === id)?.onSelect();
+      },
+    }),
+    [startDwell, stopDwell],
+  );
+
+  const focusedId = items[safeIndex]?.id ?? null;
+  const isFocused = (id: string) => enabled && focusedId === id;
+  const dwellFor = (id: string) => (hoverId.current === id ? dwell : 0);
+
+  return { index: safeIndex, focusedId, next, prev, select, focusId, isFocused, dwellFor, itemProps, stopDwell };
+}

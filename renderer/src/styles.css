@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0d1b2a;
+  --color-ink-2: #13283b;
+  --color-panel: #17324a;
+  --color-panel-2: #1e3f5b;
+  --color-line: #2c5273;
+  --color-mist: #e8f1f5;
+  --color-mist-dim: #a9c2d1;
+  --color-ice: #8fd3e8;
+  --color-focus: #ffd166;
+  --color-ok: #7fd1a8;
+  --color-warn: #f2a65a;
+  --color-alert: #ff5a5f;
+  --color-alert-deep: #8e1b22;
+  --font-sans: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Newsreader", Georgia, serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ink);
+  color: var(--color-mist);
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 4px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* Switch focus ring: the item the next select action will activate. */
+.sw-focus {
+  box-shadow:
+    0 0 0 6px var(--color-focus),
+    0 0 0 12px rgb(255 209 102 / 0.25);
+}
+
+.dwell-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: conic-gradient(var(--color-focus) calc(var(--dwell, 0) * 1turn), transparent 0);
+  padding: 8px;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(0.82);
+    opacity: 0.75;
+  }
+  45% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1);
+  }
+}
+
+.breath-guide {
+  animation: breathe 7s ease-in-out infinite;
+}
+
+@keyframes alert-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 90 95 / 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 18px rgb(255 90 95 / 0);
+  }
+}
+
+.alert-live {
+  animation: alert-pulse 1.4s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
