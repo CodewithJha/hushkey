@@ -19,6 +19,12 @@ test.describe('caregiver override and pause', () => {
     await expect(page.getByRole('heading', { name: /the window at dawn/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Reading' })).toBeVisible();
 
+    await page.getByRole('button', { name: 'Reading' }).click();
+    await expect(page.getByRole('heading', { name: /the window at dawn/i })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Quick Phrases' }).hover();
+    await page.waitForTimeout(1800);
+    await expect(page.getByRole('heading', { name: /quick phrases/i })).toHaveCount(0);
+
     await page.getByRole('button', { name: /caregiver override/i }).click();
     await expect(page.getByRole('dialog', { name: /caregiver control/i })).toBeVisible();
     await page.getByRole('button', { name: /resume hands-free control/i }).click();
