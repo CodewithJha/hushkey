@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -38,3 +38,9 @@ jobs:
           test -f dist/renderer/index.html
           test -f dist/renderer/smartspectra.js
           test -f site/dist/index.html
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end and accessibility tests
+        run: npx playwright test -c e2e/playwright.config.ts

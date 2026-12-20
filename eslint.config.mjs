@@ -3,7 +3,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/**', '**/node_modules/**', 'release/**', 'renderer/dist/**', 'site/dist/**', 'renderer/public/**', 'qa/**', 'test-results/**'] },
+  { ignores: ['dist/**', '**/node_modules/**', 'release/**', 'renderer/dist/**', 'site/dist/**', 'renderer/public/**', 'qa/**', 'test-results/**', 'playwright-report/**', 'blob-report/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
