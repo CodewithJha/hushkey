@@ -1,0 +1,23 @@
+{
+  "name": "hushkey",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hands-free breath and blink switch control for people with limited hand mobility, powered by the Presage SmartSpectra SDK.",
+  "license": "MIT",
+  "author": "Priyanshu Jha",
+  "main": "dist/electron/main.js",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build:core": "node scripts/build.mjs",
+    "build:renderer": "npm --prefix renderer ci --no-audit --no-fund && npm --prefix renderer run build && node scripts/copy-renderer.mjs",
+    "build:site": "npm --prefix site ci --no-audit --no-fund && npm --prefix site run build",
+    "build": "npm run build:core && npm run build:renderer && npm run build:site",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm --prefix renderer run typecheck && npm --prefix site run typecheck",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build"
+  }
+}

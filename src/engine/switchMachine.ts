@@ -1,0 +1,199 @@
+/**
+ * Deterministic switch-control state machine.
+ *
+ *   deliberate slow exhale                  -> NEXT_ITEM
+ *   held blink (>= heldBlinkMs, >= 600 ms)  -> SELECT
+ *   double blink (two short blinks within
+ *     the double-blink window, 700 ms)      -> SELECT
+ *   dwell / keyboard / caregiver fallbacks  -> NEXT_ITEM, SELECT, BACK, PAUSE, RESUME
+ *
+ * Debounce: after any emitted action a cooldown blocks further gesture
+ * actions. A double blink is only decided once the window closes, so the
+ * second blink of a double never also counts as a held blink.
+ */
+import type { ActionSource, GatedFrame, SwitchAction, SwitchEvent } from './types';
+import type { CalibrationProfile } from './calibration';
+import { BreathSegmenter } from './breathSegmenter';
+import { BlinkTracker } from './blinkTracker';
+
+export const DOUBLE_BLINK_WINDOW_MS = 700;
+export const MIN_HELD_BLINK_MS = 600;
+/** Blinks shorter than this are treated as noise. */
+export const MIN_BLINK_MS = 40;
+
+export interface SwitchMachineOptions {
+  cooldownMs: number;
+  doubleBlinkWindowMs: number;
+  /** Minimum dwell activation spacing (ms). */
+  fallbackDebounceMs: number;
+}
+
+export const DEFAULT_SWITCH_OPTIONS: SwitchMachineOptions = {
+  cooldownMs: 1200,
+  doubleBlinkWindowMs: DOUBLE_BLINK_WINDOW_MS,
+  fallbackDebounceMs: 300,
+};
+
+export type FallbackKind = 'dwell' | 'keyboard' | 'caregiver';
+
+export interface FallbackInput {
+  kind: FallbackKind;
+  action: SwitchAction;
+}
+
+export interface SuppressedEvent {
+  source: ActionSource;
+  reason: 'cooldown' | 'not_ready' | 'talking' | 'debounce' | 'paused';
+  at: number;
+}
+
+export class SwitchMachine {
+  private readonly opts: SwitchMachineOptions;
+  private profile: CalibrationProfile | null = null;
+  private segmenter = new BreathSegmenter();
+  private blinks = new BlinkTracker();
+  private cooldownUntil = Number.NEGATIVE_INFINITY;
+  private lastFallbackAt = Number.NEGATIVE_INFINITY;
+  /** Start time of a short blink waiting to see if a second one follows. */
+  private pendingBlinkAt: number | null = null;
+  private heldFiredForClosure = false;
+  private exhaleFiredForSegment: number | null = null;
+  private lastGated: GatedFrame | null = null;
+  readonly suppressed: SuppressedEvent[] = [];
+
+  constructor(options: Partial<SwitchMachineOptions> = {}) {
+    this.opts = { ...DEFAULT_SWITCH_OPTIONS, ...options };
+  }
+
+  setProfile(profile: CalibrationProfile | null): void {
+    this.profile = profile;
+    this.segmenter = new BreathSegmenter();
+    this.blinks.reset();
+    this.pendingBlinkAt = null;
+  }
+
+  getProfile(): CalibrationProfile | null {
+    return this.profile;
+  }
+
+  /** Process one gated frame; returns actions emitted by it. */
+  push(frame: GatedFrame): SwitchEvent[] {
+    const events: SwitchEvent[] = [];
+    const now = frame.receivedAt;
+    this.lastGated = frame;
+
+    const usable = frame.readiness === 'ready' && !frame.talking;
+    if (!usable) {
+      // Do not carry half-finished gestures across a gap.
+      this.segmenter = new BreathSegmenter();
+      this.blinks.reset();
+      this.pendingBlinkAt = null;
+      this.heldFiredForClosure = false;
+      return events;
+    }
+
+    if (frame.breathUsable && this.profile) {
+      for (const p of frame.breathTrace) {
+        const finished = this.segmenter.push(p);
+        if (finished) this.exhaleFiredForSegment = null;
+        const cur = this.segmenter.current();
+        if (
+          cur &&
+          cur.direction === this.profile.exhaleDirection &&
+          cur.durationMs >= this.profile.deliberateExhaleMs &&
+          cur.amplitude >= this.profile.breathAmplitude * 0.6 &&
+          this.exhaleFiredForSegment !== cur.startT
+        ) {
+          this.exhaleFiredForSegment = cur.startT;
+          this.emitGesture(events, 'NEXT_ITEM', 'slow_exhale', p.t || now);
+        }
+      }
+    }
+
+    if (frame.blinkUsable) {
+      for (const b of frame.blink) {
+        const wasClosed = this.blinks.closed;
+        const done = this.blinks.push(b);
+        if (!wasClosed && this.blinks.closed) this.heldFiredForClosure = false;
+        if (done) this.onBlinkEnd(events, done.startT, done.durationMs, done.endT);
+      }
+      // Held blink fires while the eyes are still closed.
+      const held = this.blinks.heldFor(frame.blink.at(-1)?.t ?? now);
+      if (held !== null && !this.heldFiredForClosure && held >= this.heldThreshold()) {
+        this.heldFiredForClosure = true;
+        this.pendingBlinkAt = null;
+        this.emitGesture(events, 'SELECT', 'held_blink', now);
+      }
+    }
+
+    this.resolvePendingDouble(events, now);
+    return events;
+  }
+
+  /** Advance time without a frame so a pending double-blink window can close. */
+  tick(now: number): SwitchEvent[] {
+    const events: SwitchEvent[] = [];
+    this.resolvePendingDouble(events, now);
+    return events;
+  }
+
+  /** Dwell, keyboard or caregiver input. Fallbacks work even with low signal. */
+  fallback(input: FallbackInput, now: number): SwitchEvent[] {
+    const paused = this.lastGated?.readiness === 'paused';
+    if (input.kind !== 'caregiver') {
+      if (paused && input.action !== 'RESUME') {
+        this.suppressed.push({ source: input.kind, reason: 'paused', at: now });
+        return [];
+      }
+      if (now - this.lastFallbackAt < this.opts.fallbackDebounceMs) {
+        this.suppressed.push({ source: input.kind, reason: 'debounce', at: now });
+        return [];
+      }
+    }
+    this.lastFallbackAt = now;
+    this.cooldownUntil = now + this.opts.cooldownMs;
+    this.pendingBlinkAt = null;
+    return [{ action: input.action, source: input.kind, at: now }];
+  }
+
+  private heldThreshold(): number {
+    return Math.max(MIN_HELD_BLINK_MS, this.profile?.heldBlinkMs ?? MIN_HELD_BLINK_MS);
+  }
+
+  private onBlinkEnd(events: SwitchEvent[], startT: number, durationMs: number, endT: number): void {
+    if (this.heldFiredForClosure) {
+      // A held blink already selected while the eyes were closed.
+      this.heldFiredForClosure = false;
+      return;
+    }
+    if (durationMs >= this.heldThreshold()) {
+      // Eyes reopened after a long closure without intermediate samples.
+      this.emitGesture(events, 'SELECT', 'held_blink', endT);
+      return;
+    }
+    if (durationMs < MIN_BLINK_MS) return;
+    if (this.pendingBlinkAt !== null && startT - this.pendingBlinkAt <= this.opts.doubleBlinkWindowMs) {
+      this.pendingBlinkAt = null;
+      this.emitGesture(events, 'SELECT', 'double_blink', endT);
+      return;
+    }
+    this.pendingBlinkAt = startT;
+  }
+
+  private resolvePendingDouble(events: SwitchEvent[], now: number): void {
+    void events;
+    if (this.pendingBlinkAt !== null && now - this.pendingBlinkAt > this.opts.doubleBlinkWindowMs) {
+      // A single natural blink: intentionally does nothing.
+      this.pendingBlinkAt = null;
+    }
+  }
+
+  private emitGesture(events: SwitchEvent[], action: SwitchAction, source: ActionSource, at: number): void {
+    if (at < this.cooldownUntil) {
+      this.suppressed.push({ source, reason: 'cooldown', at });
+      return;
+    }
+    this.cooldownUntil = at + this.opts.cooldownMs;
+    events.push({ action, source, at });
+  }
+}

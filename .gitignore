@@ -1,0 +1,13 @@
+node_modules/
+dist/
+release/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+renderer/public/smartspectra.js
+qa/
+test-results/
+playwright-report/
