@@ -170,7 +170,11 @@ export function Workbench({ engine, onRecalibrate }: Props) {
     }
   }, [view, goHome, say, playing, stopSound, volume, helpActive, triggerHelp, clearHelp]);
 
-  const nav = useSwitchNav({ items, enabled: !caregiverOpen, onBack: view === 'home' ? undefined : goHome });
+  const nav = useSwitchNav({
+    items,
+    enabled: !caregiverOpen && !engine.pausedByCaregiver,
+    onBack: view === 'home' ? undefined : goHome,
+  });
 
   const lastHandled = useRef<unknown>(null);
   useEffect(() => {
