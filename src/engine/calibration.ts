@@ -68,6 +68,8 @@ export class Calibration {
   private blinks: BlinkEvent[] = [];
   private restSamples = 0;
   private profile: CalibrationProfile | undefined;
+  /** Last successfully completed profile, kept so cancel can restore it. */
+  private completed: CalibrationProfile | undefined;
   private failure: string | undefined;
   private now = 0;
 
@@ -92,8 +94,29 @@ export class Calibration {
     return this.status();
   }
 
+  /** Remember a profile loaded from disk so a later cancel can restore it. */
+  adopt(profile: CalibrationProfile | null): void {
+    this.completed = profile ?? undefined;
+    if (profile && this.phase !== 'rest' && this.phase !== 'prompt_slow_exhale') {
+      this.profile = profile;
+      this.phase = 'done';
+      this.failure = undefined;
+    }
+  }
+
+  /**
+   * Stop an in-progress or failed calibration. Restores the last completed
+   * profile when one exists, otherwise returns to idle.
+   */
   cancel(): CalibrationStatus {
-    this.phase = this.profile ? 'done' : 'idle';
+    if (this.phase === 'rest' || this.phase === 'prompt_slow_exhale' || this.phase === 'failed') {
+      this.profile = this.completed;
+      this.phase = this.completed ? 'done' : 'idle';
+      this.failure = undefined;
+      this.restSegments = [];
+      this.promptSegments = [];
+      this.blinks = [];
+    }
     return this.status();
   }
 
@@ -217,6 +240,7 @@ export class Calibration {
       restSamples: this.restSamples,
       blinkSamples: naturalBlinks.length,
     };
+    this.completed = this.profile;
     this.phase = 'done';
   }
 

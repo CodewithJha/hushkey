@@ -12,6 +12,7 @@ describe('sessionLogger', () => {
     log.record({ kind: 'suppressed', at: 4100, source: 'double_blink', reason: 'cooldown' });
     log.record({ kind: 'readiness', at: 5000, readiness: 'low_signal', quality: 'low', reason: 'low_confidence' });
     log.record({ kind: 'talking', at: 6000, talking: true });
+    log.record({ kind: 'calibration_cancelled', at: 7000 });
     log.record({ kind: 'session_stop', at: 11_000 });
     const s = log.summary();
     expect(s.actions).toBe(3);
@@ -19,6 +20,7 @@ describe('sessionLogger', () => {
     expect(s.suppressed).toBe(1);
     expect(s.lowSignalEpisodes).toBe(1);
     expect(s.talkingEpisodes).toBe(1);
+    expect(s.calibrationsCancelled).toBe(1);
     expect(s.durationMs).toBe(10_000);
     expect(s.bySource).toEqual({ slow_exhale: 1, held_blink: 1, dwell: 1 });
   });

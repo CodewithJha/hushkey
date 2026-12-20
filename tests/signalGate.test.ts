@@ -74,6 +74,15 @@ describe('signalGate', () => {
     expect(g.readinessWithoutFrame(ready, 5000)).toEqual({ readiness: 'low_signal', reason: 'stale' });
   });
 
+  it('keeps talking hold across a short gap and ignores unstable talking when required', () => {
+    const g = new SignalGate();
+    g.process(frame(1000, { breathTrace: breathTrace(900, 100), talking: [{ t: 1000, detected: true, stable: false }] }), ready);
+    const unstable = g.process(frame(1100, { breathTrace: breathTrace(1000, 100) }), ready);
+    expect(unstable.talking).toBe(false);
+    g.process(frame(1200, { breathTrace: breathTrace(1100, 100), talking: [{ t: 1200, detected: true, stable: true }] }), ready);
+    expect(g.process(frame(1800, { breathTrace: breathTrace(1700, 100) }), ready).talking).toBe(true);
+  });
+
   it('maps confidence to quality bands', () => {
     expect(qualityBand(undefined)).toBe('none');
     expect(qualityBand(20)).toBe('low');

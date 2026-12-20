@@ -24,6 +24,7 @@ export function App() {
         engine={engine}
         onContinue={() => setScreen('workbench')}
         onSkip={() => {
+          void engine.cancelCalibration();
           engine.useFallback();
           setScreen('workbench');
         }}

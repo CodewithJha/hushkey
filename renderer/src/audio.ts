@@ -98,34 +98,75 @@ export function playSoundscape(id: SoundscapeId, volume = 0.35): Soundscape {
   };
 }
 
-/** Two-tone attention chime for "Call for Help". */
-export function playChime(): void {
+let chimeTimer: number | null = null;
+let chimeNodes: Array<{ stop: () => void }> = [];
+
+function playChimeOnce(): void {
   const ac = audioContext();
-  const notes = [880, 659.25, 880];
+  const notes = [784, 587.33, 784];
   notes.forEach((f, i) => {
     const osc = ac.createOscillator();
     const g = ac.createGain();
     osc.type = 'triangle';
     osc.frequency.value = f;
-    const t = ac.currentTime + i * 0.45;
+    const t = ac.currentTime + i * 0.42;
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.5, t + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    g.gain.linearRampToValueAtTime(0.28, t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
     osc.connect(g).connect(ac.destination);
     osc.start(t);
-    osc.stop(t + 0.45);
+    osc.stop(t + 0.42);
+    chimeNodes.push({
+      stop: () => {
+        try {
+          osc.stop();
+        } catch {
+          /* already stopped */
+        }
+      },
+    });
   });
 }
 
+/** Gentle repeating chime for Call for Help. Safe to call more than once. */
+export function playChime(): void {
+  stopChime();
+  playChimeOnce();
+  chimeTimer = window.setInterval(() => playChimeOnce(), 2400);
+}
+
+export function stopChime(): void {
+  if (chimeTimer !== null) {
+    window.clearInterval(chimeTimer);
+    chimeTimer = null;
+  }
+  for (const n of chimeNodes) n.stop();
+  chimeNodes = [];
+}
+
+export function chimePlaying(): boolean {
+  return chimeTimer !== null;
+}
+
 let voice: SpeechSynthesisVoice | null = null;
+let muted = false;
 
 export function speechSupported(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window;
 }
 
-/** Speaks a phrase with the Web Speech API. Returns false if unsupported. */
+export function setSpeechMuted(next: boolean): void {
+  muted = next;
+  if (muted && speechSupported()) window.speechSynthesis.cancel();
+}
+
+export function speechMuted(): boolean {
+  return muted;
+}
+
+/** Speaks a phrase with the Web Speech API. Returns false if unsupported or muted. */
 export function speak(text: string): boolean {
-  if (!speechSupported()) return false;
+  if (!speechSupported() || muted) return false;
   const synth = window.speechSynthesis;
   if (!voice) {
     const voices = synth.getVoices();

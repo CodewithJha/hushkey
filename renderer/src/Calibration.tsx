@@ -1,7 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { Engine } from './useEngine';
 import { ReadinessBadge, SignalRing, readinessLabel } from './StatusBits';
 import { useSwitchNav } from './useSwitchNav';
+import { CameraPreview } from './CameraPreview';
+import { Instruments } from './Instruments';
 
 interface Props {
   engine: Engine;
@@ -13,6 +15,7 @@ export function Calibration({ engine, onContinue, onSkip }: Props) {
   const cal = engine.calibration;
   const phase = cal?.phase ?? 'idle';
   const running = phase === 'rest' || phase === 'prompt_slow_exhale';
+  const [showPreview, setShowPreview] = useState(true);
 
   useEffect(() => {
     if (phase === 'idle') void engine.startCalibration();
@@ -31,8 +34,7 @@ export function Calibration({ engine, onContinue, onSkip }: Props) {
             {
               id: 'cancel',
               onSelect: () => {
-                void engine.cancelCalibration();
-                onSkip();
+                void engine.cancelCalibration().then(() => onSkip());
               },
             },
           ];
@@ -58,6 +60,22 @@ export function Calibration({ engine, onContinue, onSkip }: Props) {
         </div>
         <ReadinessBadge engine={engine} />
       </header>
+
+      <Instruments engine={engine} />
+
+      {engine.previewStream && (
+        <div className="flex flex-wrap items-start gap-4">
+          <button
+            type="button"
+            aria-pressed={showPreview}
+            onClick={() => setShowPreview((v) => !v)}
+            className="border-line min-h-12 rounded-xl border-[3px] px-4 text-lg font-bold"
+          >
+            {showPreview ? 'Hide alignment preview' : 'Show alignment preview'}
+          </button>
+          <CameraPreview stream={engine.previewStream} visible={showPreview} />
+        </div>
+      )}
 
       <section className="grid items-center gap-10 md:grid-cols-[auto_1fr]">
         <SignalRing engine={engine} progress={cal?.progress ?? 0} />

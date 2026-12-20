@@ -28,10 +28,10 @@ Scanning: items are highlighted one at a time. Slow exhale advances the highligh
 
 ## 3. Modes
 
-1. **Reading**: four original short passages in large type; the controls are Previous page, Next page, Smaller text, Larger text and Back to workspaces, and select activates the highlighted control.
-2. **Quick Phrases**: a grid of eight everyday phrases ("I need water", "Please adjust my pillow", "I'm comfortable", "Call my caregiver", "Yes", "No", "I am in pain", "Thank you"); select speaks the phrase with the Web Speech API and shows it in a large "Said:" line (or shows it on screen if speech is unavailable).
-3. **Media**: three ambient soundscapes (Soft rain, Slow ocean, Warm drone) generated on the device with the Web Audio API, plus Stop, Quieter, Louder and Back to workspaces.
-4. **Call for Help**: a workspace with a large CALL FOR HELP button; selecting it shows a full-width alert banner and plays a two-tone chime until a caregiver clears it. The alert is local to this screen; it does not call emergency services or send messages.
+1. **Reading**: four original short passages in large type; the controls are Previous page, Next page, Smaller text, Larger text, High contrast and Back to workspaces. A progress bar shows the current page. Select activates the highlighted control.
+2. **Quick Phrases**: a grid of eight everyday phrases ("I need water", "Please adjust my pillow", "I'm comfortable", "Call my caregiver", "Yes", "No", "I am in pain", "Thank you"); select speaks the phrase with the Web Speech API and shows it in a large "Said:" line (or shows it on screen if speech is unavailable). A Mute speech control silences spoken output while keeping the on-screen line.
+3. **Media**: three ambient soundscapes (Soft rain, Slow ocean, Warm drone) generated on the device with the Web Audio API, plus Stop, Quieter, Louder and Back to workspaces. A calm visual stage shows whether a soundscape is playing.
+4. **Call for Help**: a workspace with a large CALL FOR HELP button; selecting it shows a full-width alert banner and plays a gentle repeating chime until a caregiver acknowledges it. The alert is local to this screen; it does not call emergency services or send messages.
 
 Every workbench screen shows the current readiness badge and highlights the focused item.
 
@@ -68,7 +68,9 @@ Derived thresholds:
 - `deliberateExhaleMs = max(1.6 x resting exhale, min(0.75 x prompted slow exhale, 3 x resting exhale))`
 - `heldBlinkMs = max(600 ms, 3 x natural blink)`
 
-If fewer than three clear breath segments are seen in the rest phase, or the slow exhale is not seen, calibration fails with a plain-language reason and can be retried. The profile stores derived thresholds only, locally.
+If fewer than three clear breath segments are seen in the rest phase, or the slow exhale is not seen, calibration fails with a plain-language reason and can be retried. Cancel stops calibration in the engine (`hushkey:cancel-calibrate`) and restores the previous profile when one exists. The profile stores derived thresholds only, locally.
+
+During calibration and low-signal states the workbench can show an optional local camera alignment preview. The preview is never recorded or saved.
 
 ## 7. Signal quality and confidence gating
 
@@ -107,7 +109,7 @@ Fallbacks work during low signal, before calibration and while talking.
 
 ## 11. Session log for judges
 
-A local event log records session start/stop, consent decisions, calibration results, readiness changes with quality band, talking episodes, actions with their source, and suppressed gestures with the reason. It never stores video, images, raw traces or personal data. The main process can export it as JSON or Markdown through a save dialog; the current UI has no export button.
+A local event log records session start/stop, consent decisions, calibration results (including cancel), readiness changes with quality band, talking episodes, actions with their source, and suppressed gestures with the reason. It never stores video, images, raw traces or personal data. The workbench exports the log as JSON or Markdown. In the Electron app this uses a save dialog; in Keyboard + Dwell Fallback Mode the browser downloads the file.
 
 ## 12. Non-goals
 

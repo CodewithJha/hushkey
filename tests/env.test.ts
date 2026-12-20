@@ -82,4 +82,11 @@ describe('loadDotEnv', () => {
     expect(loadDotEnv({ cwd: dir, appRoot: dir, env })).toEqual({ file: null, loaded: [] });
     expect(env).toEqual({});
   });
+
+  it('reads the executable folder when earlier locations have no .env', () => {
+    writeFileSync(path.join(dir, '.env'), 'PRESAGE_API_KEY=from-exec\n');
+    const env: NodeJS.ProcessEnv = {};
+    loadDotEnv({ cwd: path.join(dir, 'missing-cwd'), appRoot: path.join(dir, 'missing-root'), execDir: dir, env });
+    expect(env.PRESAGE_API_KEY).toBe('from-exec');
+  });
 });

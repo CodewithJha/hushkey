@@ -94,7 +94,7 @@ export function App() {
       )}
 
       {/* Left rail navigation: a vertical index instead of a sticky top bar. */}
-      <nav aria-label="Sections" className="fixed top-1/2 left-5 z-40 hidden -translate-y-1/2 xl:block">
+      <nav aria-label="Sections" className="fixed top-1/2 left-4 z-40 hidden -translate-y-1/2 2xl:block">
         <p className="display mb-6 text-2xl [writing-mode:vertical-rl] rotate-180">Hushkey</p>
         <ol className="rule space-y-4 border-l pl-4">
           {NAV.map(([id, label], i) => (
@@ -107,7 +107,7 @@ export function App() {
         </ol>
       </nav>
 
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-6 pt-6 xl:hidden">
+      <header className="mx-auto flex max-w-7xl items-center justify-between px-6 pt-6 2xl:hidden">
         <a href="#top" className="display text-2xl">
           Hushkey
         </a>
@@ -118,7 +118,7 @@ export function App() {
 
       <main id="main" className="relative z-10">
         {/* HERO */}
-        <section id="top" className="relative mx-auto grid min-h-[92vh] max-w-7xl items-center gap-10 px-6 pt-16 pb-24 lg:grid-cols-[1.05fr_0.95fr] xl:pl-28">
+        <section id="top" className="relative mx-auto grid min-h-[92vh] max-w-7xl items-center gap-10 px-6 pt-16 pb-24 lg:grid-cols-[1.05fr_0.95fr] 2xl:pl-36">
           <motion.div style={{ y: heroY, opacity: heroOpacity }}>
             <Eyebrow>Presage SmartSpectra SDK · on-device</Eyebrow>
             <h1 className="display mt-5 text-[clamp(3rem,7.5vw,6.4rem)] leading-[0.95]">
@@ -177,7 +177,7 @@ export function App() {
         </div>
 
         {/* HOW IT WORKS */}
-        <section id="how" className="mx-auto max-w-7xl px-6 py-28 xl:pl-28">
+        <section id="how" className="mx-auto max-w-7xl px-6 py-28 2xl:pl-36">
           <Reveal>
             <Eyebrow>How Hushkey works</Eyebrow>
             <h2 className="display mt-4 max-w-3xl text-[clamp(2.4rem,5vw,4.4rem)] leading-tight">
@@ -209,7 +209,7 @@ export function App() {
         </section>
 
         {/* PREVIEW */}
-        <section id="preview" className="mx-auto max-w-7xl px-6 py-24 xl:pl-28">
+        <section id="preview" className="mx-auto max-w-7xl px-6 py-24 2xl:pl-36">
           <Reveal className="mb-10 grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end">
             <div>
               <Eyebrow>Interactive preview</Eyebrow>
@@ -226,7 +226,7 @@ export function App() {
         </section>
 
         {/* PRIVACY */}
-        <section id="privacy" className="mx-auto grid max-w-7xl gap-12 px-6 py-28 lg:grid-cols-[0.9fr_1.1fr] xl:pl-28">
+        <section id="privacy" className="mx-auto grid max-w-7xl gap-12 px-6 py-28 lg:grid-cols-[0.9fr_1.1fr] 2xl:pl-36">
           <div ref={privacy} className="relative min-h-[340px] lg:min-h-[520px]" aria-hidden>
             {!gl && <div className="border-moss/40 absolute inset-12 rounded-full border-[10px]" />}
           </div>
@@ -254,7 +254,7 @@ export function App() {
         </section>
 
         {/* SETUP */}
-        <section id="setup" className="mx-auto max-w-7xl px-6 py-24 xl:pl-28">
+        <section id="setup" className="mx-auto max-w-7xl px-6 py-24 2xl:pl-36">
           <Reveal>
             <Eyebrow>Setup & desktop build</Eyebrow>
             <h2 className="display mt-4 text-[clamp(2.4rem,5vw,4.4rem)] leading-tight">Run it from source.</h2>
@@ -283,7 +283,7 @@ export function App() {
         </section>
 
         {/* VERIFY */}
-        <section id="verify" className="mx-auto max-w-7xl px-6 py-24 xl:pl-28">
+        <section id="verify" className="mx-auto max-w-7xl px-6 py-24 2xl:pl-36">
           <Reveal>
             <Eyebrow>Judge verification checklist</Eyebrow>
             <h2 className="display mt-4 text-[clamp(2.4rem,5vw,4.4rem)] leading-tight">What to check, and where.</h2>
@@ -295,8 +295,9 @@ export function App() {
               ['Low signal is reported, not hidden', 'Cover the camera or step away: the badge changes to “Low Signal — Hold Still” and gestures stop.'],
               ['Talking does not trigger actions', 'Speak while the switch is ready: the badge shows “Talking Suppressed”.'],
               ['Slow exhale moves, held blink selects', 'In the workbench, breathe out slowly to move focus; hold a blink to open a workspace.'],
-              ['Fallback works everywhere', 'Open the desktop renderer in a browser or use the preview above with Tab / Enter / dwell.'],
+              ['Fallback works everywhere', 'Open the desktop renderer in a browser or use the preview above with Tab / Enter / dwell, or the labelled preview exhale and blink buttons.'],
               ['Caregiver override', 'The “Caregiver override” button is visible on every workbench screen and pauses breath and blink actions.'],
+              ['Session log export', 'The workbench can export the local session log as JSON or Markdown. The log never includes video or raw traces.'],
               ['Engine tests', 'Run npm run check in the repo for typecheck, lint and unit tests of the gate, calibration and trackers.'],
             ].map(([t, d], i) => (
               <Reveal key={t} delay={(i % 2) * 0.08} className="rule bg-deep/50 flex gap-5 rounded-2xl border p-6">
@@ -313,7 +314,7 @@ export function App() {
         </section>
       </main>
 
-      <footer className="rule relative z-10 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 border-t px-6 py-10 xl:pl-28">
+      <footer className="rule relative z-10 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 border-t px-6 py-10 2xl:pl-36">
         <p className="display text-2xl">Hushkey</p>
         <p className="text-fog-dim text-sm">
           Built by Priyanshu Jha for the Presage SmartSpectra SDK challenge on DEV. Not a medical device.

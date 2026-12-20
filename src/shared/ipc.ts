@@ -17,6 +17,7 @@ export const IPC = {
   start: 'hushkey:start',
   stop: 'hushkey:stop',
   calibrate: 'hushkey:calibrate',
+  cancelCalibrate: 'hushkey:cancel-calibrate',
   fallback: 'hushkey:fallback',
   setMode: 'hushkey:set-mode',
   exportLog: 'hushkey:export-log',
@@ -68,6 +69,7 @@ export interface HushkeyApi {
   start(): Promise<Result<EngineStatus>>;
   stop(): Promise<Result<EngineStatus>>;
   calibrate(): Promise<Result<CalibrationStatus>>;
+  cancelCalibrate(): Promise<Result<CalibrationStatus>>;
   fallback(input: FallbackInput): Promise<Result<SwitchEvent[]>>;
   setMode(mode: Mode): Promise<Result<EngineStatus>>;
   exportLog(format: ExportFormat): Promise<Result<{ path: string } | null>>;

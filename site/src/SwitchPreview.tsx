@@ -20,6 +20,8 @@ export function SwitchPreview() {
   const [spoken, setSpoken] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [help, setHelp] = useState(false);
+  const [exhale, setExhale] = useState(0);
+  const [blink, setBlink] = useState(0);
   const [dwell, setDwell] = useState<{ id: string; p: number } | null>(null);
   const dwellTimer = useRef<number | null>(null);
   const dwellRaf = useRef<number | null>(null);
@@ -67,6 +69,18 @@ export function SwitchPreview() {
     },
     [open, push],
   );
+
+  const previewExhale = () => {
+    setExhale(1);
+    setFocus((f) => (f + 1) % items.length);
+    push('Preview slow exhale → next item');
+    window.setTimeout(() => setExhale(0), 700);
+  };
+  const previewBlink = () => {
+    setBlink(1);
+    activate(items[focus % items.length]!, 'Preview held blink');
+    window.setTimeout(() => setBlink(0), 700);
+  };
 
   const onKey = (e: React.KeyboardEvent) => {
     const n = items.length;
@@ -130,14 +144,36 @@ export function SwitchPreview() {
   return (
     <div className="rule bg-deep/80 overflow-hidden rounded-[28px] border backdrop-blur">
       <div className="rule flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
-        <p className="font-mono text-glacier text-xs tracking-[0.18em] uppercase">Keyboard / dwell preview · no camera</p>
-        <button
-          type="button"
-          onClick={() => rootRef.current?.focus()}
-          className="border-amber text-amber rounded-full border px-4 py-1.5 text-sm font-semibold"
-        >
-          Focus the preview
-        </button>
+        <p className="font-mono text-glacier text-xs tracking-[0.18em] uppercase">Interactive preview · no camera · not live sensing</p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => rootRef.current?.focus()}
+            className="border-amber text-amber rounded-full border px-4 py-1.5 text-sm font-semibold"
+          >
+            Focus the preview
+          </button>
+          <button type="button" onClick={previewExhale} className="rule rounded-full border px-4 py-1.5 text-sm font-semibold">
+            Preview slow exhale
+          </button>
+          <button type="button" onClick={previewBlink} className="rule rounded-full border px-4 py-1.5 text-sm font-semibold">
+            Preview held blink
+          </button>
+        </div>
+      </div>
+      <div className="grid gap-3 px-5 pt-4 md:grid-cols-2">
+        <div>
+          <p className="text-fog-dim font-mono text-xs uppercase">Preview exhale ribbon</p>
+          <div className="rule mt-1 h-3 overflow-hidden rounded-full border">
+            <span className="bg-glacier block h-full" style={{ width: exhale * 100 + '%' }} />
+          </div>
+        </div>
+        <div>
+          <p className="text-fog-dim font-mono text-xs uppercase">Preview blink hold</p>
+          <div className="rule mt-1 h-3 overflow-hidden rounded-full border">
+            <span className="bg-amber block h-full" style={{ width: blink * 100 + '%' }} />
+          </div>
+        </div>
       </div>
       {help && (
         <p role="alert" className="bg-coral/25 text-fog px-5 py-3 text-lg font-bold">
@@ -150,7 +186,7 @@ export function SwitchPreview() {
         role="application"
         aria-label="Switch board preview. Use Tab or arrow keys to move, Enter or Space to select."
         onKeyDown={onKey}
-        className="grid gap-6 p-5 outline-none md:grid-cols-[1.4fr_1fr] md:p-7"
+        className="grid gap-6 p-5 outline-none focus:outline-none focus-visible:outline-none md:grid-cols-[1.4fr_1fr] md:p-7"
       >
         <div>
           {open === null && (
@@ -246,8 +282,9 @@ export function SwitchPreview() {
         </ol>
       </div>
       <p className="rule text-fog-dim border-t px-5 py-3 text-sm">
-        This preview only responds to keyboard, pointer dwell and clicks. In the desktop app, a slow breath out moves
-        focus and a held blink selects, using live SmartSpectra signals.
+        This preview responds to keyboard, pointer dwell, clicks, and the labelled preview exhale / blink buttons. It
+        does not use a webcam. In the desktop app, a slow breath out moves focus and a held blink selects, using live
+        SmartSpectra signals.
       </p>
     </div>
   );

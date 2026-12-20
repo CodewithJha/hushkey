@@ -13,8 +13,7 @@
   </head>
   <body>
     <div id="root"></div>
-    <!-- SmartSpectra camera adapter from the Electron build (dist/renderer/smartspectra.js). Absent in a plain browser. -->
-    <script src="./smartspectra.js"></script>
+    <!-- SmartSpectra camera adapter is injected after the Vite HTML pass. -->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
