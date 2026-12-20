@@ -35,21 +35,21 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Locate site output
+      - name: Verify built site output
         run: |
-          if [ -f site/index.html ]; then
-            echo "SITE_PATH=site" >> "$GITHUB_ENV"
-          elif [ -f site/dist/index.html ]; then
-            echo "SITE_PATH=site/dist" >> "$GITHUB_ENV"
-          else
-            echo "No index.html found in site/ or site/dist/ after npm run build:site" >&2
+          if [ ! -f site/dist/index.html ]; then
+            echo "site/dist/index.html not found after npm run build:site" >&2
+            exit 1
+          fi
+          if grep -q '/src/main.tsx' site/dist/index.html; then
+            echo "site/dist/index.html still points at unbuilt sources" >&2
             exit 1
           fi
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ${{ env.SITE_PATH }}
+          path: site/dist
 
   deploy:
     needs: build
