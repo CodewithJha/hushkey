@@ -28,7 +28,7 @@ Hushkey is an accessibility input tool. It is not a medical device and makes no 
 
 **Demo video (≤3 minutes):** [ADD DEMO VIDEO URL]
 
-The screenshots below are from the current `main` build. Workbench shots were captured from the built renderer in Keyboard + Dwell Fallback Mode, so the instruments are visible and gated. Live webcam sensing, calibration and `PRESAGE_API_KEY` require the Electron desktop app on a computer with a webcam. I am not claiming a live webcam run in these stills.
+The screenshots below are from the current build. Workbench shots were captured from the built renderer in Keyboard + Dwell Fallback Mode, so the instruments are visible and gated. Showcase shots were captured from the redesigned GitHub Pages site, which runs a browser simulator rather than the camera. Live webcam sensing, calibration and `PRESAGE_API_KEY` require the Electron desktop app on a computer with a webcam. I am not claiming a live webcam run in these stills.
 
 ![Desktop consent screen](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/electron-consent.png)
 
@@ -42,23 +42,27 @@ The screenshots below are from the current `main` build. Workbench shots were ca
 
 ![Showcase site hero](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/showcase-hero.png)
 
-![Showcase interactive preview](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/showcase-preview.png)
+![Showcase breath and blink simulator](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/showcase-preview.png)
+
+![Showcase simulator speaking a Quick Phrase](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/showcase-preview-phrases.png)
 
 ![Showcase site on mobile](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/showcase-mobile.png)
 
-Live site (documentation and keyboard/dwell preview): [https://codewithjha.github.io/hushkey/](https://codewithjha.github.io/hushkey/)
+Live site (documentation and browser simulator): [https://codewithjha.github.io/hushkey/](https://codewithjha.github.io/hushkey/)
 
-Live SmartSpectra sensing runs in the desktop Electron app, because it needs the SDK's native runtime. The hosted site does not use the camera.
+Live SmartSpectra sensing runs in the desktop Electron app with `@smartspectra/node-sdk` 3.5.0, because it needs the SDK's native runtime. The hosted site does not use the camera. It offers a keyboard, dwell, and simulated breath/blink demo of the same four workspaces and gates.
 
 ## Code
 
 [https://github.com/CodewithJha/hushkey](https://github.com/CodewithJha/hushkey)
 
-The repository has setup instructions, a `.env.example` file for the API key, architecture and state-machine diagrams, and `npm test` for the engine and workbench UI.
+The repository has setup instructions, a `.env.example` file for the API key, architecture and state-machine diagrams, `npm test` for the engine and workbench UI, and `npm run test:e2e` for Playwright coverage of the renderer and showcase.
+
+Verified locally on this revision: **72** Vitest unit and UI tests across **15** files, and **28** Playwright end-to-end tests (**18** renderer, **10** showcase).
 
 Judges can try the workspaces without a camera:
 
-1. Open the [live site](https://codewithjha.github.io/hushkey/) and use the interactive preview with Tab, Enter, dwell, or the labelled preview exhale / blink buttons.
+1. Open the [live site](https://codewithjha.github.io/hushkey/) and use the browser simulator: hold Space to simulate a slow exhale, press Enter to simulate a held blink, or use dwell and the labelled Hold to exhale / Blink to select buttons. Talking, Low Light, and Caregiver Pause show the gates.
 2. Or clone the repo, run `npm ci && npm start`, and choose **Use keyboard / dwell instead** if a webcam or API key is not available.
 3. Live breath and blink control needs a desktop with a webcam, the Electron app, and `PRESAGE_API_KEY`.
 
