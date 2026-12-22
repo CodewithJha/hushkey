@@ -102,7 +102,7 @@ The readiness states shown in the app match the engine: `uncalibrated`, `calibra
 | SDK | `@smartspectra/node-sdk` 3.5.0 (Electron integration: `/main`, `/preload`, `/renderer`, `/messages`) |
 | Breathing | Chest breathing movement trace (`breathing.upperTrace`), falling back to the abdominal trace (`breathing.lowerTrace`) when the chest trace is empty. Used to detect a deliberate slow exhale. |
 | Signal confidence | Breathing-rate confidence (`breathing.rate[].confidence`) drives the signal quality gate. |
-| Blinks | Blink detection (`face.blinking`) gives blink start, end and duration, used for held and double blinks. |
+| Blinks | Face landmarks (`face.landmarks`) give how open the eyes are. Hushkey times each closure against the person's own open-eye level, for held and double blinks. Blink detection (`face.blinking`) is the fallback if no landmarks arrive. |
 | Talking | Talking detection (`face.talking`) suppresses gestures while the person speaks. |
 | Camera validation | The SDK's validation status is used to flag "camera not ready". |
 | SDK telemetry | Disabled with `enableTelemetry: false`. |

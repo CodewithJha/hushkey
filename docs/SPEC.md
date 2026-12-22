@@ -44,7 +44,8 @@ Requested metrics (`@smartspectra/node-sdk` 3.5.0):
 | `CHEST_BREATHING` (upper trace) | Breathing movement trace used to find inhales and exhales |
 | `ABDOMEN_BREATHING` (lower trace) | Fallback trace when the chest trace is empty |
 | `BREATHING_RATE` | Confidence (0-100) used for signal-quality gating; the SDK marks >= 45 as stable |
-| `BLINKING` | Blink detection over time; blink durations are measured from it |
+| `FACE_LANDMARKS` | Eye openness, compared with the person's own open-eye level; blink durations are measured from it |
+| `BLINKING` | Fallback blink detection if no landmarks arrive |
 | `TALKING` | Talking detection used to suppress gestures |
 
 ## 5. Consent

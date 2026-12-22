@@ -3,7 +3,7 @@
  *
  * Starts the real SmartSpectra renderer SDK only after the user has consented
  * and only when an API key is configured. It requests chest/abdomen breathing,
- * breathing rate, blinking and talking, decodes each metrics packet and
+ * breathing rate, face landmarks, blinking and talking, decodes each metrics packet and
  * forwards normalised frames to the main-process engine. No frames are stored
  * and telemetry is always off.
  *
@@ -25,6 +25,7 @@ export const REQUESTED_METRICS = [
   MetricType.CHEST_BREATHING,
   MetricType.ABDOMEN_BREATHING,
   MetricType.BREATHING_RATE,
+  MetricType.FACE_LANDMARKS,
   MetricType.BLINKING,
   MetricType.TALKING,
 ];

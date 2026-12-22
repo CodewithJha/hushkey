@@ -25,6 +25,8 @@ export interface SignalFrame {
   breathTrace: TracePoint[];
   /** Blink detection samples. */
   blink: DetectionPoint[];
+  /** Eye openness samples (lid gap / eye width) from face landmarks. */
+  eyes?: TracePoint[];
   /** Talking detection samples. */
   talking: DetectionPoint[];
 }

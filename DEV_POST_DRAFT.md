@@ -76,7 +76,7 @@ The live Presage signals it uses:
 | --- | --- |
 | Chest breathing movement trace (`breathing.upperTrace`, with `breathing.lowerTrace` as a fallback) | Split into inhales and exhales. An exhale that lasts clearly longer than the person's resting exhale counts as a deliberate slow breath out. The workbench ribbon fills as that exhale builds toward Next. |
 | Breathing-rate confidence (`breathing.rate[].confidence`) | Feeds the signal quality gate. Below 45 out of 100, the SDK's own stability threshold, breath gestures are not trusted. |
-| Blink detection (`face.blinking`) | Turns eye-closed and eye-open samples into blinks with a measured length, used to tell a held blink or a double blink from a natural blink. The blink-hold meter fills toward Select. |
+| Face landmarks (`face.landmarks`) | Show how open the eyes are. Hushkey compares that with the person's own open-eye level and times each closure, to tell a held blink or a double blink from a natural blink. The blink-hold meter fills toward Select. `face.blinking` is the fallback. |
 | Talking detection (`face.talking`) | Suppresses breath and blink gestures while the person is speaking. |
 | Camera validation status | Marks the switch as low signal when the SDK reports the camera view is not ready. |
 

@@ -45,7 +45,7 @@ This follows the official SmartSpectra Electron integration used by the SDK: the
 - Imports `@smartspectra/node-sdk/preload` so the renderer SDK can reach the main process.
 
 ### Renderer (`src/renderer/smartspectra.ts`)
-- `window.HushkeyCamera`: starts the real SDK with `enableTelemetry: false` and requests `CHEST_BREATHING`, `ABDOMEN_BREATHING`, `BREATHING_RATE`, `BLINKING`, `TALKING`.
+- `window.HushkeyCamera`: starts the real SDK with `enableTelemetry: false` and requests `CHEST_BREATHING`, `ABDOMEN_BREATHING`, `BREATHING_RATE`, `FACE_LANDMARKS`, `BLINKING`, `TALKING`.
 - Decodes metrics with `decodeMetrics` and converts them with `toSignalFrame` (`src/shared/metrics.ts`), then sends them with `reportFrames`.
 - Reports validation codes and SDK status. The preview stream can be shown in an optional local alignment preview during calibration and low-signal states. Nothing is recorded.
 
@@ -93,6 +93,7 @@ sequenceDiagram
 
 - Gestures are evaluated only when readiness is `ready` and the person is not talking. Any gap resets half-finished gestures.
 - Slow exhale: the current breath segment moves in the calibrated exhale direction, lasts at least `deliberateExhaleMs`, and has at least 60% of resting amplitude. It fires once per segment.
+- Eyes shut (`src/engine/eyeClosure.ts`): openness (lid gap / eye width, from face landmarks) below 70% of the upper quartile of the last 10 s; open again above 80%.
 - Held blink: eyes closed for at least `max(600 ms, heldBlinkMs)`. Fires while still closed, or when the eyes reopen if no samples arrived in between.
 - Double blink: two blinks shorter than the held threshold whose starts are within 700 ms.
 - Cooldown: 1,200 ms after any action.

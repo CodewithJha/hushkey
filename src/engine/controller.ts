@@ -3,6 +3,7 @@
  * session logger into one object the Electron main process drives.
  */
 import { Calibration, type CalibrationProfile, type CalibrationStatus } from './calibration';
+import { EyeClosure } from './eyeClosure';
 import { SessionLogger } from './sessionLogger';
 import { SignalGate, type GateContext } from './signalGate';
 import { SwitchMachine, type FallbackInput, type LiveGesture } from './switchMachine';
@@ -43,6 +44,7 @@ export class HushkeyController {
   private readonly gate = new SignalGate();
   private readonly calibration: Calibration;
   private readonly machine = new SwitchMachine();
+  private eyes = new EyeClosure();
   private running = false;
   private paused = false;
   private mode: Mode = 'reading';
@@ -80,6 +82,7 @@ export class HushkeyController {
       this.running = true;
       this.paused = false;
       this.gate.reset();
+      this.eyes = new EyeClosure();
       this.logger.record({ kind: 'session_start', at: this.clock() });
     }
     return this.status();
@@ -116,7 +119,7 @@ export class HushkeyController {
   frame(frame: SignalFrame): ControllerOutput {
     if (!this.running) return { status: this.status(), events: [], gated: null };
     const calibrating = this.isCalibrating();
-    const gated = this.gate.process(frame, this.context(calibrating));
+    const gated = this.gate.process(this.eyes.apply(frame), this.context(calibrating));
     this.lastGated = gated;
     this.noteReadiness(gated);
 
