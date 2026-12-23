@@ -7,7 +7,7 @@
  * processed by the native SDK in this process; only normalised metric samples
  * reach the engine, and frames are never stored.
  */
-import { app, BrowserWindow, dialog, ipcMain, session, systemPreferences } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, systemPreferences } from 'electron';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { loadDotEnv } from './env';
@@ -167,13 +167,15 @@ function registerIpc(): void {
 }
 
 async function createWindow(): Promise<void> {
+  // A dark title bar, matching the app, whatever the system appearance is.
+  nativeTheme.themeSource = 'dark';
   win = new BrowserWindow({
     width: 1280,
     height: 820,
     minWidth: 960,
     minHeight: 640,
     title: 'Hushkey',
-    backgroundColor: '#f4f1ea',
+    backgroundColor: '#000000',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

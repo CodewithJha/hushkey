@@ -17,6 +17,7 @@ import {
 import { Instruments } from './Instruments';
 import { CameraPreview } from './CameraPreview';
 import { displayState } from './StatusBits';
+import { Logo, WORKSPACE_ICONS } from './icons';
 
 type View = 'home' | 'reading' | 'phrases' | 'media' | 'help';
 
@@ -43,7 +44,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
   const [showPreview, setShowPreview] = useState(false);
 
   const [page, setPage] = useState(0);
-  const [fontPx, setFontPx] = useState(40);
+  const [fontPx, setFontPx] = useState(24);
   const [highContrast, setHighContrast] = useState(false);
 
   const [playing, setPlaying] = useState<SoundscapeId | null>(null);
@@ -116,8 +117,8 @@ export function Workbench({ engine, onRecalibrate }: Props) {
         return [
           { id: 'prev-page', onSelect: () => setPage((p) => Math.max(0, p - 1)) },
           { id: 'next-page', onSelect: () => setPage((p) => Math.min(READING.length - 1, p + 1)) },
-          { id: 'smaller', onSelect: () => setFontPx((f) => Math.max(28, f - 6)) },
-          { id: 'larger', onSelect: () => setFontPx((f) => Math.min(76, f + 6)) },
+          { id: 'smaller', onSelect: () => setFontPx((f) => Math.max(18, f - 6)) },
+          { id: 'larger', onSelect: () => setFontPx((f) => Math.min(60, f + 6)) },
           { id: 'contrast', onSelect: () => setHighContrast((v) => !v) },
           back,
         ];
@@ -174,32 +175,17 @@ export function Workbench({ engine, onRecalibrate }: Props) {
     items,
     enabled: !caregiverOpen && !engine.pausedByCaregiver,
     onBack: view === 'home' ? undefined : goHome,
+    event: engine.lastEvent,
+    blocked: engine.pausedByCaregiver,
   });
 
-  const lastHandled = useRef<unknown>(null);
+  const lastPause = useRef(engine.lastEvent);
   useEffect(() => {
     const e = engine.lastEvent;
-    if (!e || lastHandled.current === e) return;
-    lastHandled.current = e;
-    if (e.source === 'keyboard' || e.source === 'dwell') return;
-    if (engine.pausedByCaregiver && e.source !== 'caregiver') return;
-    switch (e.action) {
-      case 'NEXT_ITEM':
-        nav.next();
-        break;
-      case 'SELECT':
-        nav.select();
-        break;
-      case 'BACK':
-        if (view !== 'home') goHome();
-        break;
-      case 'PAUSE':
-        void engine.setPaused(true);
-        break;
-      case 'RESUME':
-        void engine.setPaused(false);
-        break;
-    }
+    if (!e || lastPause.current === e) return;
+    lastPause.current = e;
+    if (e.action === 'PAUSE' && !engine.pausedByCaregiver) void engine.setPaused(true);
+    if (e.action === 'RESUME' && (!engine.pausedByCaregiver || e.source === 'caregiver')) void engine.setPaused(false);
   }, [engine.lastEvent]);
 
   useEffect(() => {
@@ -211,14 +197,14 @@ export function Workbench({ engine, onRecalibrate }: Props) {
 
   const cls = (id: string, base: string) => base + ' relative ' + (nav.isFocused(id) ? 'sw-focus' : '');
   const ring = (id: string) => <span className="dwell-ring" style={{ ['--dwell' as string]: nav.dwellFor(id) }} />;
-  const btn = 'min-h-20 rounded-2xl border-[3px] border-line bg-panel px-6 text-2xl font-bold hover:bg-panel-2';
+  const btn = 'btn min-h-12 px-5 text-base';
   const lowSignal = displayState(engine) === 'low_signal';
   const previewAllowed = engine.usingCamera && !!engine.previewStream;
 
   return (
     <div className="flex min-h-full flex-col">
       {!engine.usingCamera && (
-        <p role="status" className="bg-warn/15 border-warn/60 border-b-2 px-6 py-2 text-lg">
+        <p role="status" className="border-line text-muted border-b px-6 py-1.5 text-center text-xs">
           <strong className="text-warn">Keyboard + Dwell Fallback Mode.</strong>{' '}
           {engine.mode === 'desktop'
             ? 'Camera sensing is off. Use Tab / arrows to move and Enter / Space or dwell to select.'
@@ -227,32 +213,33 @@ export function Workbench({ engine, onRecalibrate }: Props) {
       )}
 
       {helpActive && (
-        <div role="alert" className="alert-live bg-alert-deep flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-3xl font-bold">
+        <div role="alert" className="alert-live bg-alert-deep flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-2xl font-bold">
           <span>HELP REQUESTED — caregiver needed on this screen. Please come now.</span>
-          <span className="text-xl font-normal">{new Date().toLocaleTimeString()}</span>
+          <span className="text-base font-normal">{new Date().toLocaleTimeString()}</span>
         </div>
       )}
 
-      <header className="border-line flex flex-wrap items-center justify-between gap-4 border-b px-6 py-4">
-        <div className="flex items-center gap-4">
-          <span className="font-display text-4xl">Hushkey</span>
-          <span className="text-mist-dim text-xl">
+      <header className="border-line flex flex-wrap items-center justify-between gap-3 border-b px-6 py-3">
+        <div className="flex items-center gap-3">
+          <Logo />
+          <span className="text-lg font-bold tracking-tight">Hushkey</span>
+          <span className="border-line-strong text-muted ml-1 border-l pl-3 text-sm">
             {view === 'home' ? 'Switch workbench' : WORKSPACES.find((w) => w.id === view)?.name}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <ReadinessBadge engine={engine} />
           <button
             type="button"
             onClick={() => void exportLog('json')}
-            className="border-line min-h-14 rounded-xl border-[3px] px-4 text-lg font-bold"
+            className="btn btn-ghost min-h-9 px-3 text-sm"
           >
             Export JSON
           </button>
           <button
             type="button"
             onClick={() => void exportLog('markdown')}
-            className="border-line min-h-14 rounded-xl border-[3px] px-4 text-lg font-bold"
+            className="btn btn-ghost min-h-9 px-3 text-sm"
           >
             Export Markdown
           </button>
@@ -262,70 +249,70 @@ export function Workbench({ engine, onRecalibrate }: Props) {
               setCaregiverOpen(true);
               void engine.setPaused(true);
             }}
-            className="border-focus text-focus min-h-14 rounded-xl border-[3px] px-5 text-xl font-bold"
+            className="btn border-fg min-h-9 px-4 text-sm"
           >
             Caregiver override
           </button>
         </div>
       </header>
 
-      <Instruments engine={engine} />
+      <div className="mx-auto w-full max-w-6xl px-6 pt-4">
+        <Instruments engine={engine} />
+      </div>
 
       {(previewAllowed || lowSignal) && (
-        <div className="flex flex-wrap items-start gap-4 px-6 pt-4">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-start gap-4 px-6 pt-4">
           {previewAllowed && (
             <button
               type="button"
               aria-pressed={showPreview}
               onClick={() => setShowPreview((v) => !v)}
-              className="border-line min-h-12 rounded-xl border-[3px] px-4 text-lg font-bold"
+              className="btn min-h-9 px-3 text-sm"
             >
               {showPreview ? 'Hide alignment preview' : 'Show alignment preview'}
             </button>
           )}
-          {lowSignal && engine.cameraHint && <p className="text-warn text-xl">{engine.cameraHint}</p>}
+          {lowSignal && engine.cameraHint && <p className="text-warn text-sm">{engine.cameraHint}</p>}
           <CameraPreview stream={engine.previewStream} visible={showPreview && previewAllowed} />
         </div>
       )}
 
       {exportNote && (
-        <p role="status" className="text-mist-dim px-6 pt-3 text-lg">
+        <p role="status" className="text-muted px-6 pt-3 text-center text-sm">
           {exportNote}
         </p>
       )}
       {helpNote && !helpActive && (
-        <p role="status" className="border-ok/60 bg-ok/10 text-ok mx-6 mt-3 rounded-2xl border-2 px-5 py-3 text-xl font-bold">
+        <p role="status" className="border-ok/50 bg-ok/10 text-ok mx-6 mt-3 rounded-xl border px-4 py-2 text-base font-bold">
           {helpNote}
         </p>
       )}
 
-      <main className="flex-1 px-6 py-6">
+      <main key={view} className={'mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-5' + (view === 'home' ? ' justify-center' : '')}>
         {view === 'home' && (
-          <section aria-labelledby="home-title" className="grid gap-6">
+          <section aria-labelledby="home-title" className="grid gap-4">
             <h1 id="home-title" className="sr-only">
               Choose a workspace
             </h1>
-            <div className="grid gap-5 sm:grid-cols-2">
-              {WORKSPACES.map((w, i) => (
+            <div className="stagger grid gap-4 sm:grid-cols-2">
+              {WORKSPACES.map((w) => (
                 <button
                   key={w.id}
                   type="button"
                   {...nav.itemProps(w.id)}
                   aria-label={w.name}
-                  className={cls(
-                    w.id,
-                    'flex min-h-56 flex-col justify-end rounded-3xl border-[3px] p-7 text-left ' +
-                      (w.id === 'help' ? 'border-alert bg-alert-deep/60' : 'border-line bg-panel'),
-                  )}
+                  className={cls(w.id, 'tile flex min-h-44 flex-col justify-between gap-5 p-5' + (w.id === 'help' ? ' btn-danger' : ''))}
                 >
                   {ring(w.id)}
-                  <span className="text-mist-dim text-xl">0{i + 1}</span>
-                  <span className="font-display text-5xl">{w.name}</span>
-                  <span className="text-mist-dim mt-1 text-2xl">{w.blurb}</span>
+                  {WORKSPACE_ICONS[w.id]}
+                  <span className="grid gap-1">
+                    <span className="text-2xl font-bold tracking-tight">{w.name}</span>
+                    <span className="text-muted text-sm font-normal">{w.blurb}</span>
+                  </span>
                 </button>
               ))}
             </div>
-            <p className="text-mist-dim text-lg">
+            <p className="text-muted text-center text-sm">
               {engine.pausedByCaregiver
                 ? 'Paused by caregiver. Keyboard, dwell, click, breath and blink wait until resume.'
                 : engine.usingCamera
@@ -336,18 +323,18 @@ export function Workbench({ engine, onRecalibrate }: Props) {
         )}
 
         {view === 'reading' && (
-          <section aria-labelledby="reading-title" className="grid gap-6">
+          <section aria-labelledby="reading-title" className="stagger grid gap-4">
             <article
-              className={'rounded-3xl border p-8 ' + (highContrast ? 'reading-contrast border-paper' : 'reading-paper border-line')}
+              className={'rounded-2xl border p-6 ' + (highContrast ? 'reading-contrast border-fg' : 'reading-paper border-line')}
               aria-live="polite"
             >
-              <p className="reading-progress-label text-xl">
+              <p className="reading-progress-label text-muted text-sm">
                 Page {page + 1} of {READING.length}
               </p>
               <div className="reading-progress mt-3" role="progressbar" aria-valuemin={1} aria-valuemax={READING.length} aria-valuenow={page + 1} aria-label="Reading progress">
                 <span style={{ width: ((page + 1) / READING.length) * 100 + '%' }} />
               </div>
-              <h1 id="reading-title" className="font-display mt-4 text-5xl">
+              <h1 id="reading-title" className="mt-4 text-3xl font-bold">
                 {READING[page]!.title}
               </h1>
               <div className="mt-5 max-w-5xl space-y-5" style={{ fontSize: fontPx, lineHeight: 1.5 }}>
@@ -356,7 +343,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                 ))}
               </div>
             </article>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-3">
               {[
                 ['prev-page', 'Previous page'],
                 ['next-page', 'Next page'],
@@ -375,36 +362,36 @@ export function Workbench({ engine, onRecalibrate }: Props) {
         )}
 
         {view === 'phrases' && (
-          <section aria-labelledby="phrases-title" className="grid gap-6">
-            <h1 id="phrases-title" className="font-display text-5xl">
+          <section aria-labelledby="phrases-title" className="stagger grid gap-4">
+            <h1 id="phrases-title" className="text-3xl font-bold">
               Quick phrases
             </h1>
-            <div className="border-line bg-ink-2 min-h-24 rounded-3xl border p-6 text-4xl" aria-live="assertive">
+            <div className="border-line bg-surface min-h-16 rounded-xl border px-5 py-4 text-2xl" aria-live="assertive">
               {lastSpoken ? (
                 <>
-                  <span className="text-mist-dim text-2xl">Said: </span>
+                  <span className="text-muted text-base">Said: </span>
                   {lastSpoken}
                 </>
               ) : (
-                <span className="text-mist-dim text-2xl">Select a phrase to say it aloud.</span>
+                <span className="text-muted text-base">Select a phrase to say it aloud.</span>
               )}
             </div>
-            {speechNote && <p className="text-warn text-xl">{speechNote}</p>}
+            {speechNote && <p className="text-warn text-sm">{speechNote}</p>}
             {!speechSupported() && !speechNote && (
-              <p className="text-warn text-xl">This system has no speech synthesis. Phrases will be shown on screen.</p>
+              <p className="text-warn text-sm">This system has no speech synthesis. Phrases will be shown on screen.</p>
             )}
-            {muted && <p className="text-warn text-xl">Speech is muted. Phrases still appear on screen.</p>}
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {muted && <p className="text-warn text-sm">Speech is muted. Phrases still appear on screen.</p>}
+            <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {PHRASES.map((p) => (
                 <button
                   key={p.id}
                   type="button"
                   {...nav.itemProps(p.id)}
-                  className={cls(p.id, 'border-line bg-panel flex min-h-40 flex-col justify-end rounded-3xl border-[3px] p-6 text-left')}
+                  className={cls(p.id, 'tile flex min-h-28 flex-col justify-end p-4')}
                 >
                   {ring(p.id)}
-                  <span className="text-3xl font-bold">{p.text}</span>
-                  <span className="text-mist-dim mt-1 text-xl">{p.hint}</span>
+                  <span className="text-lg leading-snug font-bold">{p.text}</span>
+                  <span className="text-muted mt-1 text-sm font-normal">{p.hint}</span>
                 </button>
               ))}
             </div>
@@ -422,8 +409,8 @@ export function Workbench({ engine, onRecalibrate }: Props) {
         )}
 
         {view === 'media' && (
-          <section aria-labelledby="media-title" className="grid gap-6">
-            <h1 id="media-title" className="font-display text-5xl">
+          <section aria-labelledby="media-title" className="stagger grid gap-4">
+            <h1 id="media-title" className="text-3xl font-bold">
               Media
             </h1>
             <div className={'media-stage' + (playing ? ' media-live' : '')} aria-live="polite">
@@ -433,12 +420,12 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                     <span key={i} />
                   ))}
                 </div>
-                <p className="mt-4 text-center text-2xl">
+                <p className="text-muted mt-3 text-center text-sm">
                   {playing ? 'Playing: ' + playing : 'Nothing playing'} · Volume {Math.round(volume * 100)}%
                 </p>
               </div>
             </div>
-            <div className="grid gap-5 sm:grid-cols-3">
+            <div className="stagger grid gap-3 sm:grid-cols-3">
               {(
                 [
                   ['rain', 'Soft rain'],
@@ -451,15 +438,11 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                   type="button"
                   {...nav.itemProps('sound-' + id)}
                   aria-pressed={playing === id}
-                  className={cls(
-                    'sound-' + id,
-                    'flex min-h-44 flex-col justify-end rounded-3xl border-[3px] p-6 text-left ' +
-                      (playing === id ? 'border-ice bg-panel-2' : 'border-line bg-panel'),
-                  )}
+                  className={cls('sound-' + id, 'tile flex min-h-32 flex-col justify-end p-4' + (playing === id ? ' tile-on' : ''))}
                 >
                   {ring('sound-' + id)}
-                  <span className="font-display text-4xl">{label}</span>
-                  <span className="text-mist-dim text-xl">{playing === id ? 'Playing — select to stop' : 'Select to play'}</span>
+                  <span className="text-xl font-bold tracking-tight">{label}</span>
+                  <span className="text-muted text-sm font-normal">{playing === id ? 'Playing — select to stop' : 'Select to play'}</span>
                 </button>
               ))}
             </div>
@@ -476,13 +459,13 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                 </button>
               ))}
             </div>
-            <p className="text-mist-dim text-lg">Soundscapes are generated live on this device with the Web Audio API. No audio files are loaded.</p>
+            <p className="text-muted text-sm">Soundscapes are generated live on this device with the Web Audio API. No audio files are loaded.</p>
           </section>
         )}
 
         {view === 'help' && (
-          <section aria-labelledby="help-title" className="grid gap-6">
-            <h1 id="help-title" className="font-display text-5xl">
+          <section aria-labelledby="help-title" className="stagger grid gap-4">
+            <h1 id="help-title" className="text-3xl font-bold">
               Call for Help
             </h1>
             {!helpActive ? (
@@ -490,7 +473,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                 <button
                   type="button"
                   {...nav.itemProps('send-help')}
-                  className={cls('send-help', 'bg-alert text-ink border-alert min-h-64 rounded-3xl border-[6px] text-6xl font-bold')}
+                  className={cls('send-help', 'btn btn-danger min-h-44 text-4xl tracking-tight')}
                 >
                   {ring('send-help')}
                   CALL FOR HELP
@@ -502,14 +485,14 @@ export function Workbench({ engine, onRecalibrate }: Props) {
               </>
             ) : (
               <>
-                <p className="text-3xl">The alert banner and chime stay on until a caregiver acknowledges them.</p>
+                <p className="text-xl">The alert banner and chime stay on until a caregiver acknowledges them.</p>
                 <button type="button" {...nav.itemProps('clear-help')} className={cls('clear-help', btn + ' justify-self-start')}>
                   {ring('clear-help')}
                   Caregiver: acknowledge alert
                 </button>
               </>
             )}
-            <p className="text-mist-dim text-lg">
+            <p className="text-muted text-sm">
               The alert is local: a full-width banner on this screen plus a gentle repeating chime. It does not call emergency
               services or send messages by itself.
             </p>
@@ -517,22 +500,28 @@ export function Workbench({ engine, onRecalibrate }: Props) {
         )}
       </main>
 
-      <footer className="border-line text-mist-dim flex flex-wrap gap-x-8 gap-y-1 border-t px-6 py-3 text-lg">
-        <span>Next: slow breath out · Tab · →</span>
-        <span>Select: held blink · Enter · Space · dwell</span>
-        <span>Back: Esc</span>
+      <footer className="border-line text-muted flex flex-wrap justify-center gap-x-8 gap-y-1 border-t px-6 py-3 text-xs">
+        <span>
+          Next: slow breath out <kbd className="kbd">Tab</kbd> <kbd className="kbd">→</kbd>
+        </span>
+        <span>
+          Select: held blink, dwell <kbd className="kbd">Enter</kbd> <kbd className="kbd">Space</kbd>
+        </span>
+        <span>
+          Back: <kbd className="kbd">Esc</kbd>
+        </span>
       </footer>
 
       {caregiverOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-6" role="dialog" aria-modal="true" aria-labelledby="cg-title">
-          <div className="border-focus bg-ink-2 w-full max-w-2xl rounded-3xl border-[3px] p-8">
-            <h2 id="cg-title" className="font-display text-4xl">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="cg-title">
+          <div className="stagger border-line-strong bg-surface w-full max-w-2xl rounded-2xl border p-6">
+            <h2 id="cg-title" className="text-2xl font-bold">
               Caregiver control
             </h2>
-            <p className="text-mist-dim mt-2 text-xl">
+            <p className="text-muted mt-2 text-sm">
               Keyboard, dwell, click, breath and blink are paused. This caregiver panel still works.
             </p>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 autoFocus
@@ -540,7 +529,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                   setCaregiverOpen(false);
                   void engine.setPaused(false);
                 }}
-                className="bg-ice text-ink min-h-20 rounded-2xl px-6 text-2xl font-bold"
+                className="btn btn-primary min-h-12 px-4 text-base"
               >
                 Resume hands-free control
               </button>
@@ -550,7 +539,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                   setCaregiverOpen(false);
                   setView('home');
                 }}
-                className="border-mist-dim min-h-20 rounded-2xl border-[3px] px-6 text-2xl font-bold"
+                className="btn min-h-12 px-4 text-base"
               >
                 Go to workspaces (keep paused)
               </button>
@@ -561,7 +550,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                     setCaregiverOpen(false);
                     onRecalibrate();
                   }}
-                  className="border-mist-dim min-h-20 rounded-2xl border-[3px] px-6 text-2xl font-bold"
+                  className="btn min-h-12 px-4 text-base"
                 >
                   Recalibrate
                 </button>
@@ -573,7 +562,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                     void engine.revokeConsent();
                     setCaregiverOpen(false);
                   }}
-                  className="border-alert text-alert min-h-20 rounded-2xl border-[3px] px-6 text-2xl font-bold"
+                  className="btn btn-danger min-h-12 px-4 text-base"
                 >
                   Stop camera & withdraw consent
                 </button>
@@ -582,15 +571,15 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                 <button
                   type="button"
                   onClick={() => clearHelp()}
-                  className="border-alert min-h-20 rounded-2xl border-[3px] px-6 text-2xl font-bold"
+                  className="btn btn-danger min-h-12 px-4 text-base"
                 >
                   Acknowledge help alert
                 </button>
               )}
-              <button type="button" onClick={() => void exportLog('json')} className="border-mist-dim min-h-20 rounded-2xl border-[3px] px-6 text-2xl font-bold">
+              <button type="button" onClick={() => void exportLog('json')} className="btn min-h-12 px-4 text-base">
                 Export JSON log
               </button>
-              <button type="button" onClick={() => void exportLog('markdown')} className="border-mist-dim min-h-20 rounded-2xl border-[3px] px-6 text-2xl font-bold">
+              <button type="button" onClick={() => void exportLog('markdown')} className="btn min-h-12 px-4 text-base">
                 Export Markdown log
               </button>
             </div>

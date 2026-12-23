@@ -25,14 +25,14 @@ const LABELS: Record<DisplayState, string> = {
 };
 
 const TONES: Record<DisplayState, string> = {
-  fallback: 'border-mist-dim text-mist',
-  calibrating: 'border-ice text-ice',
+  fallback: 'border-line-strong text-fg',
+  calibrating: 'border-fg text-fg',
   ready: 'border-ok text-ok',
-  blink_only: 'border-ice text-ice',
+  blink_only: 'border-ok text-fg',
   low_signal: 'border-warn text-warn',
   talking: 'border-warn text-warn',
-  paused: 'border-focus text-focus',
-  uncalibrated: 'border-mist-dim text-mist-dim',
+  paused: 'border-fg text-fg',
+  uncalibrated: 'border-line-strong text-muted',
 };
 
 export function readinessLabel(engine: Engine): string {
@@ -45,9 +45,9 @@ export function ReadinessBadge({ engine }: { engine: Engine }) {
     <p
       role="status"
       aria-live="polite"
-      className={'inline-flex items-center gap-3 rounded-full border-[3px] px-5 py-2 text-2xl font-bold ' + TONES[s]}
+      className={'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-bold ' + TONES[s]}
     >
-      <span aria-hidden className="inline-block h-4 w-4 rounded-full bg-current" />
+      <span aria-hidden className={'inline-block h-2 w-2 rounded-full bg-current' + (s === 'ready' || s === 'calibrating' ? ' live-dot' : '')} />
       {LABELS[s]}
     </p>
   );
@@ -55,63 +55,44 @@ export function ReadinessBadge({ engine }: { engine: Engine }) {
 
 const BAND_LEVEL = { none: 0, low: 0.33, fair: 0.66, good: 1 } as const;
 
-const QUALITY_TEXT = { none: 'No signal', low: 'Low', fair: 'Fair', good: 'Good' } as const;
-
 /**
- * Live signal-quality ring. It only draws values reported by the Electron
- * bridge; in fallback mode it shows an honest "no camera" state.
+ * Calibration orb: signal quality (outer ring), calibration progress (inner
+ * ring) and a slow breathing circle. It only draws values the bridge reports.
  */
-export function SignalRing({ engine, progress }: { engine: Engine; progress?: number }) {
-  const size = 240;
-  const r = 100;
-  const c = 2 * Math.PI * r;
+export function BreathRing({ engine, progress, breathing }: { engine: Engine; progress: number; breathing: boolean }) {
   const camera = engine.usingCamera;
-  const level = camera && engine.status ? BAND_LEVEL[engine.status.quality] : null;
   const quality = camera ? (engine.status?.quality ?? 'none') : 'none';
   const state = displayState(engine);
-  const stroke = state === 'low_signal' || state === 'talking' ? 'var(--color-warn)' : state === 'ready' ? 'var(--color-ok)' : 'var(--color-ice)';
-  const filled = level === null || level === undefined ? 0 : Math.max(0, Math.min(1, level));
+  const stroke = state === 'low_signal' || state === 'talking' ? 'var(--color-warn)' : 'var(--color-ok)';
+  const arc = (r: number, part: number, color: string, width: number) => (
+    <circle
+      cx="100"
+      cy="100"
+      r={r}
+      fill="none"
+      stroke={color}
+      strokeWidth={width}
+      strokeLinecap="round"
+      strokeDasharray={2 * Math.PI * r}
+      strokeDashoffset={2 * Math.PI * r * (1 - Math.max(0, Math.min(1, part)))}
+      transform="rotate(-90 100 100)"
+      style={{ transition: 'stroke-dashoffset 500ms var(--ease-out-expo)' }}
+    />
+  );
 
   return (
-    <figure className="relative grid place-items-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={'0 0 ' + size + ' ' + size} role="img" aria-label={camera ? 'Signal quality: ' + QUALITY_TEXT[quality] : 'No camera signal in keyboard and dwell mode'}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-panel-2)" strokeWidth={16} />
-        {camera && (
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            fill="none"
-            stroke={stroke}
-            strokeWidth={16}
-            strokeLinecap="round"
-            strokeDasharray={c}
-            strokeDashoffset={c * (1 - filled)}
-            transform={'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')'}
-            style={{ transition: 'stroke-dashoffset 400ms ease' }}
-          />
-        )}
-        {progress !== undefined && (
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r - 22}
-            fill="none"
-            stroke="var(--color-focus)"
-            strokeWidth={6}
-            strokeDasharray={2 * Math.PI * (r - 22)}
-            strokeDashoffset={2 * Math.PI * (r - 22) * (1 - Math.max(0, Math.min(1, progress)))}
-            transform={'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')'}
-          />
-        )}
-      </svg>
-      <figcaption className="absolute inset-0 grid place-content-center text-center">
-        <span className="text-mist-dim text-lg tracking-wide uppercase">Signal</span>
-        <span className="text-3xl font-bold">{camera ? QUALITY_TEXT[quality] : 'No camera'}</span>
-        {camera && engine.status?.reason && (
-          <span className="text-mist-dim px-6 text-base">{engine.status.reason.replace(/_/g, ' ')}</span>
-        )}
-      </figcaption>
-    </figure>
+    <svg
+      width="180"
+      height="180"
+      viewBox="0 0 200 200"
+      className="justify-self-center"
+      role="img"
+      aria-label={camera ? 'Signal quality: ' + quality : 'No camera signal in keyboard and dwell mode'}
+    >
+      <circle cx="100" cy="100" r="96" fill="none" stroke="var(--color-raised-2)" strokeWidth="3" />
+      {arc(96, BAND_LEVEL[quality], stroke, 3)}
+      {arc(84, progress, 'var(--color-fg)', 5)}
+      <circle cx="100" cy="100" r="62" fill="var(--color-fg)" fillOpacity="0.12" stroke="var(--color-fg)" strokeOpacity="0.6" className={breathing ? 'breath-guide' : ''} style={{ transformOrigin: 'center' }} />
+    </svg>
   );
 }

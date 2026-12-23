@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import type { SwitchEvent } from '../../src/engine/types';
 
 export interface SwitchItem {
   id: string;
@@ -13,6 +14,10 @@ export interface SwitchNavOptions {
   dwellMs?: number;
   /** Called on BACK (Escape). */
   onBack?: () => void;
+  /** The engine's latest switch event (breath, blink or caregiver). */
+  event?: SwitchEvent | null;
+  /** Ignore breath and blink events, e.g. while a caregiver has paused input. */
+  blocked?: boolean;
 }
 
 export interface ItemProps {
@@ -31,7 +36,7 @@ export interface ItemProps {
  *  - prev(): move focus back (Shift+Tab, ArrowLeft/Up)
  *  - select(): activate the focused item (held blink, Enter, Space, dwell)
  */
-export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack }: SwitchNavOptions) {
+export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, event, blocked = false }: SwitchNavOptions) {
   const [index, setIndex] = useState(0);
   const [dwell, setDwell] = useState(0);
   const itemsRef = useRef(items);
@@ -98,6 +103,18 @@ export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack }: 
   );
 
   useEffect(() => stopDwell, [stopDwell]);
+
+  // An event already there when a screen opens was meant for the previous one.
+  const handled = useRef(event);
+  useEffect(() => {
+    if (!event || handled.current === event) return;
+    handled.current = event;
+    if (event.source === 'keyboard' || event.source === 'dwell') return;
+    if (blocked && event.source !== 'caregiver') return;
+    if (event.action === 'NEXT_ITEM') next();
+    else if (event.action === 'SELECT') select();
+    else if (event.action === 'BACK') onBack?.();
+  }, [event]);
 
   useEffect(() => {
     if (!enabled) return;

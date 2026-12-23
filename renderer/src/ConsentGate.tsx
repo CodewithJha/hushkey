@@ -1,5 +1,6 @@
 import { useSwitchNav } from './useSwitchNav';
 import type { Engine } from './useEngine';
+import { Logo } from './icons';
 
 interface Props {
   engine: Engine;
@@ -29,32 +30,34 @@ export function ConsentGate({ engine, onDone }: Props) {
   const nav = useSwitchNav({ items: choices });
 
   return (
-    <main className="mx-auto flex min-h-full max-w-5xl flex-col justify-center gap-8 px-8 py-10">
+    <main className="stagger mx-auto flex min-h-full max-w-3xl flex-col justify-center gap-5 px-6 py-8">
       <header>
-        <p className="text-ice text-lg font-bold tracking-[0.18em] uppercase">Hushkey · first launch</p>
-        <h1 className="font-display mt-2 text-5xl leading-tight">Before the camera turns on</h1>
-        <p className="text-mist-dim mt-3 max-w-3xl text-2xl">
+        <p className="kicker">
+          <Logo /> Hushkey · first launch
+        </p>
+        <h1 className="mt-3 text-4xl leading-tight font-bold">Before the camera turns on</h1>
+        <p className="text-muted mt-2 text-lg">
           Hushkey can use your webcam to read slow breaths out and held blinks as switch presses. Please read how it
           handles that, then choose.
         </p>
       </header>
 
-      <ul className="grid gap-4 md:grid-cols-2" aria-label="Privacy commitments">
+      <ul className="stagger grid gap-3 md:grid-cols-2" aria-label="Privacy commitments">
         {[
           ['Processed on this device', 'Camera frames are analysed locally by the Presage SmartSpectra SDK. Nothing is uploaded by Hushkey.'],
           ['Telemetry off', 'SmartSpectra is started with enableTelemetry=false, so usage telemetry is disabled.'],
           ['No video recording', 'Frames are not saved, recorded or written to disk. Only derived breath and blink timings are used.'],
           ['Not a medical device', 'Hushkey makes no medical or diagnostic claims. It is an access tool, not a health monitor.'],
         ].map(([t, d]) => (
-          <li key={t} className="border-line bg-ink-2 rounded-2xl border p-5">
-            <h2 className="text-2xl font-bold">{t}</h2>
-            <p className="text-mist-dim mt-1 text-xl">{d}</p>
+          <li key={t} className="border-line bg-surface rounded-xl border p-4">
+            <h2 className="text-base font-bold">{t}</h2>
+            <p className="text-muted mt-1 text-sm">{d}</p>
           </li>
         ))}
       </ul>
 
       {!desktop && (
-        <p role="status" className="border-warn/60 bg-warn/10 text-mist rounded-2xl border-2 p-5 text-xl">
+        <p role="status" className="border-line bg-surface text-muted rounded-xl border p-4 text-sm">
           <strong className="text-warn">Keyboard + Dwell Fallback Mode.</strong> This page is open in a browser, so live
           webcam sensing is unavailable. Breath and blink control needs the Hushkey Electron desktop build with
           @smartspectra/node-sdk. You can still use every workspace with the keyboard (Tab / arrows to move, Enter / Space
@@ -63,18 +66,18 @@ export function ConsentGate({ engine, onDone }: Props) {
       )}
 
       {engine.error && (
-        <p role="alert" className="border-alert bg-alert/10 rounded-2xl border-2 p-4 text-xl">
+        <p role="alert" className="border-alert bg-alert/10 rounded-xl border p-3 text-base">
           {engine.error}
         </p>
       )}
 
-      <div className="flex flex-wrap gap-5">
+      <div className="flex flex-wrap gap-4">
         {desktop && (
           <button
             type="button"
             {...nav.itemProps('camera')}
             className={
-              'bg-ice text-ink relative min-h-24 flex-1 rounded-2xl px-8 text-3xl font-bold transition ' +
+              'btn relative min-h-14 flex-1 px-6 text-lg ' +
               (nav.isFocused('camera') ? 'sw-focus' : '')
             }
           >
@@ -86,7 +89,7 @@ export function ConsentGate({ engine, onDone }: Props) {
           type="button"
           {...nav.itemProps('fallback')}
           className={
-            'border-mist-dim relative min-h-24 flex-1 rounded-2xl border-[3px] px-8 text-3xl font-bold transition ' +
+            'btn relative min-h-14 flex-1 px-6 text-lg ' +
             (nav.isFocused('fallback') ? 'sw-focus' : '')
           }
         >
@@ -94,7 +97,7 @@ export function ConsentGate({ engine, onDone }: Props) {
           {desktop ? 'Use keyboard / dwell instead' : 'Continue with keyboard / dwell'}
         </button>
       </div>
-      <p className="text-mist-dim text-lg">
+      <p className="text-muted text-center text-xs">
         Move between choices with Tab or the arrow keys, select with Enter, Space, or by holding the pointer still.
         {desktop ? ' You can withdraw camera consent at any time from the workbench.' : ''}
       </p>
