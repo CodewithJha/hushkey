@@ -81,8 +81,8 @@ Readiness is always visible and honest:
 | --- | --- |
 | `uncalibrated` | No personal profile yet |
 | `calibrating` | Calibration running |
-| `ready` | Calibrated, camera validation ok, and a usable signal. Breath gestures need a stable trace with confidence at or above 45; blinks do not. The badge shows "Ready: blinks only" while breathing is not usable |
-| `low_signal` | Camera validation not ok (no face, too dark, motion...), neither breath nor blink usable, or frames stopped for more than 2.5 s |
+| `ready` | Calibrated, camera validation ok, and a usable signal. Breath gestures need a stable trace with confidence at or above 45; blinks do not. The badge shows "Ready: blinks only" while breathing is not usable, including when only the chest is out of frame |
+| `low_signal` | Camera validation not ok (no face, too dark, motion...; a hidden chest alone only drops breath), neither breath nor blink usable, or frames stopped for more than 2.5 s |
 | `paused` | Paused by the person or caregiver, or session stopped |
 
 When readiness is `low_signal`, breath and blink gestures are ignored and the UI says why and suggests a fix (light, position). Fallbacks keep working.

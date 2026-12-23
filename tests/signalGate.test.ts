@@ -38,6 +38,15 @@ describe('signalGate', () => {
     expect(out.reason).toBe('camera_not_ready');
   });
 
+  it('keeps blinks when only the chest is out of frame', () => {
+    const g = new SignalGate();
+    const blink = [{ t: 1000, detected: false, stable: true }];
+    const ctx = { ...ready, validationCode: 7 };
+    const out = g.process(frame(1000, { breathTrace: breathTrace(900, 100), blink }), ctx);
+    expect(out).toMatchObject({ readiness: 'ready', reason: 'camera_not_ready', blinkUsable: true, breathUsable: false });
+    expect(g.readinessWithoutFrame(ctx, 1500).readiness).toBe('ready');
+  });
+
   it('suppresses breath and blink gestures while talking, with a hold', () => {
     const g = new SignalGate();
     const blink = [{ t: 1000, detected: true, stable: true }];

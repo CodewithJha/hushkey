@@ -12,6 +12,11 @@ import type {
   TracePoint,
 } from './types';
 
+// A chest out of frame costs only the breathing signal; the face is still readable.
+const CHEST_NOT_VISIBLE = 7;
+const faceBlocked = (code: number | undefined): boolean =>
+  code !== undefined && code !== 0 && code !== CHEST_NOT_VISIBLE;
+
 export interface SignalGateOptions {
   /** Minimum breathing-rate confidence (0-100). SDK marks >= 45 as stable. */
   minBreathConfidence: number;
@@ -72,7 +77,7 @@ export class SignalGate {
   readinessWithoutFrame(ctx: GateContext, now: number): { readiness: Readiness; reason: GateReason } {
     const base = this.baseReadiness(ctx);
     if (base) return base;
-    if (ctx.validationCode !== undefined && ctx.validationCode !== 0) {
+    if (faceBlocked(ctx.validationCode)) {
       return { readiness: 'low_signal', reason: 'camera_not_ready' };
     }
     if (now - this.lastFrameAt > this.opts.staleAfterMs) return { readiness: 'low_signal', reason: 'stale' };
@@ -101,6 +106,8 @@ export class SignalGate {
     const confidenceOk = confidence === undefined || confidence >= this.opts.minBreathConfidence;
     if (frame.breathTrace.length > 0) this.breathOk = confidenceOk && stableTrace.length === frame.breathTrace.length;
     if (frame.blink.length > 0) this.blinkOk = stableBlink.length > 0;
+    const chestHidden = ctx.validationCode === CHEST_NOT_VISIBLE;
+    if (chestHidden) this.breathOk = false;
 
     let readiness: Readiness;
     let reason: GateReason;
@@ -110,7 +117,7 @@ export class SignalGate {
     const base = this.baseReadiness(ctx);
     if (base) {
       ({ readiness, reason } = base);
-    } else if (ctx.validationCode !== undefined && ctx.validationCode !== 0) {
+    } else if (faceBlocked(ctx.validationCode)) {
       readiness = 'low_signal';
       reason = 'camera_not_ready';
     } else if (!this.breathOk && !this.blinkOk && frame.breathTrace.length === 0 && frame.blink.length === 0) {
@@ -123,7 +130,7 @@ export class SignalGate {
       // Blinks do not depend on the breathing verdict, which takes a while to settle.
       if (breathUsable || blinkUsable) {
         readiness = 'ready';
-        reason = breathUsable ? 'ok' : confidenceOk ? 'unstable' : 'low_confidence';
+        reason = breathUsable ? 'ok' : chestHidden ? 'camera_not_ready' : confidenceOk ? 'unstable' : 'low_confidence';
       } else if (!confidenceOk) {
         readiness = 'low_signal';
         reason = 'low_confidence';
