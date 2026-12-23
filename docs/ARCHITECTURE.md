@@ -47,6 +47,7 @@ This follows the official SmartSpectra Electron integration used by the SDK: the
 ### Renderer (`src/renderer/smartspectra.ts`)
 - `window.HushkeyCamera`: starts the real SDK with `enableTelemetry: false` and requests `CHEST_BREATHING`, `ABDOMEN_BREATHING`, `BREATHING_RATE`, `FACE_LANDMARKS`, `BLINKING`, `TALKING`.
 - Decodes metrics with `decodeMetrics` and converts them with `toSignalFrame` (`src/shared/metrics.ts`), then sends them with `reportFrames`.
+- Opens the camera itself (`src/renderer/capture.ts`) and hands the SDK 1280x960 frames through `useMediaStream`, enlarging a smaller camera. SmartSpectra 3.5.0 sent no face landmarks for 1280x720 frames, its default, in our tests.
 - Reports validation codes and SDK status. The preview stream can be shown in an optional local alignment preview during calibration and low-signal states. Nothing is recorded.
 
 ## Engine (`src/engine/`, pure TypeScript, no DOM)

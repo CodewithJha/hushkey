@@ -14,12 +14,14 @@
  */
 import {
   MetricType,
+  ProcessingStatus,
   SmartSpectraErrorCode,
   SmartSpectraSDK,
   ValidationCode,
 } from '@smartspectra/node-sdk/renderer';
 import { decodeMetrics } from '@smartspectra/node-sdk/messages';
 import { toSignalFrame } from '../shared/metrics';
+import { CAMERA_CONSTRAINTS, lockCamera, sizedForSdk } from './capture';
 
 export const REQUESTED_METRICS = [
   MetricType.CHEST_BREATHING,
@@ -58,6 +60,7 @@ const ERROR_TEXT: Partial<Record<number, string>> = {
 
 export class HushkeyCamera {
   private sdk: SmartSpectraSDK | null = null;
+  private camera: MediaStream | null = null;
 
   constructor(private readonly cb: CameraCallbacks = {}) {}
 
@@ -77,6 +80,11 @@ export class HushkeyCamera {
     if (!(await api.requestCamera())) return 'Camera access is off in system settings.';
 
     await this.stop();
+    try {
+      this.camera = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
+    } catch {
+      return ERROR_TEXT[SmartSpectraErrorCode.kInputUnavailable]!;
+    }
     const sdk = new SmartSpectraSDK({
       apiKey: config.apiKey,
       requestedMetrics: REQUESTED_METRICS,
@@ -84,8 +92,14 @@ export class HushkeyCamera {
       enableAccumulatedOutput: false,
     });
     this.sdk = sdk;
+    const frames = sizedForSdk(this.camera);
+    sdk.useMediaStream(frames);
+    this.cb.onPreview?.(frames);
 
-    sdk.on('streamAvailable', (stream) => this.cb.onPreview?.(stream));
+    // Running means the camera has had time to settle.
+    sdk.on('processingStatus', (status) => {
+      if (status === ProcessingStatus.kRunning && this.camera) lockCamera(this.camera);
+    });
     sdk.on('validationStatus', (code, _ts, hint) => {
       api.reportValidation(code);
       this.cb.onValidation?.(code, VALIDATION_HINTS[code] ?? hint ?? '');
@@ -108,7 +122,7 @@ export class HushkeyCamera {
       api.reportSdkEvent('started');
       return null;
     } catch (err) {
-      this.sdk = null;
+      await this.stop().catch(() => {});
       return 'SmartSpectra could not start (' + (err instanceof Error ? err.message : String(err)) + ').';
     }
   }
@@ -116,6 +130,9 @@ export class HushkeyCamera {
   async stop(): Promise<void> {
     const sdk = this.sdk;
     this.sdk = null;
+    // The SDK only releases cameras it opened itself.
+    this.camera?.getTracks().forEach((t) => t.stop());
+    this.camera = null;
     if (!sdk) return;
     try {
       await sdk.stop();
