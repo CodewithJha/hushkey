@@ -11,7 +11,7 @@ const STAGES = [
     id: 'gate',
     n: '02',
     title: 'Confidence gate',
-    body: 'Each frame is checked for camera readiness, freshness, stability, and breathing-rate confidence of at least 45/100. Weak frames pause breath and blink gestures.',
+    body: 'Each frame is checked for camera readiness, freshness and stability. Breathing-rate confidence below 45/100 pauses breath gestures; blinks are judged on their own.',
   },
   {
     id: 'talk',

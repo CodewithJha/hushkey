@@ -44,7 +44,7 @@ flowchart LR
 
 1. **Webcam.** The camera starts only after the user chooses to start sensing, and the operating system's camera permission prompt and indicator apply.
 2. **SmartSpectra SDK.** The renderer runs `@smartspectra/node-sdk/renderer`, which sends frames to the native runtime in the Electron main process over the SDK's IPC bridge. Metrics packets are decoded and normalised into plain signal frames.
-3. **Signal Quality Gate.** Each frame is checked for breathing-rate confidence (at least 45 out of 100, the SDK's own stability threshold), stable samples, freshness (a frame older than 2.5 s counts as stale), the SDK's camera validation status, and talking. While the person is talking, breath and blink gestures are suppressed so ordinary speech does not trigger the switch.
+3. **Signal Quality Gate.** Breath gestures need breathing-rate confidence of at least 45 out of 100 (the SDK's own stability threshold) and stable samples; blink gestures are judged on their own samples, so they work while the breathing reading is still settling. Each frame is also checked for freshness (a frame older than 2.5 s counts as stale), the SDK's camera validation status, and talking. While the person is talking, breath and blink gestures are suppressed so ordinary speech does not trigger the switch.
 4. **Personal Calibration.** For 15 seconds the app learns the person's resting breath cycle, breath amplitude and natural blink length. Then it asks for one deliberate slow breath out, which tells it which way the trace moves on exhale for this person and camera, and how long their slow exhale is. Thresholds are derived from that person, not from fixed values. Cancel stops calibration in the engine and restores the previous profile when one exists.
 5. **Switch State Machine.** It turns a slow exhale, a held blink, or a double blink into switch actions, with timing guards so natural breathing and natural blinks do not fire it. Live exhale and blink-hold progress drive the workbench instruments.
 6. **Calm Workbench and Fallbacks.** The workbench has four workspaces (Reading, Quick Phrases, Media, Call for Help), always shows the readiness state, and can export the local session log. Dwell selection, keyboard input, and caregiver controls stay available at all times.
@@ -62,7 +62,7 @@ stateDiagram-v2
     Calibrating --> Uncalibrated : cancelled
 
     Ready --> Ready : slow exhale -> Next<br/>held blink or double blink -> Select
-    Ready --> LowSignal : low confidence, unstable, stale, camera not ready, or talking
+    Ready --> LowSignal : no usable breath or blink, stale, camera not ready, or talking
     LowSignal --> Ready : signal recovers
     Ready --> Paused : Pause
     LowSignal --> Paused : Pause

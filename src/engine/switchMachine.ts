@@ -136,6 +136,14 @@ export class SwitchMachine {
       return events;
     }
 
+    // An unusable signal must not carry a half-finished gesture across the gap.
+    if (!frame.breathUsable) this.segmenter = new BreathSegmenter();
+    if (!frame.blinkUsable) {
+      this.blinks.reset();
+      this.pendingBlinkAt = null;
+      this.heldFiredForClosure = false;
+    }
+
     if (frame.breathUsable && this.profile) {
       for (const p of frame.breathTrace) {
         const finished = this.segmenter.push(p);
@@ -161,16 +169,21 @@ export class SwitchMachine {
         if (!wasClosed && this.blinks.closed) this.heldFiredForClosure = false;
         if (done) this.onBlinkEnd(events, done.startT, done.durationMs, done.endT);
       }
+    }
+
+    // Blink timing uses the samples' own clock: arrival time can lag behind it.
+    const sampleT = frame.blink.at(-1)?.t;
+    if (sampleT !== undefined) {
       // Held blink fires while the eyes are still closed.
-      const held = this.blinks.heldFor(frame.blink.at(-1)?.t ?? now);
+      const held = this.blinks.heldFor(sampleT);
       if (held !== null && !this.heldFiredForClosure && held >= this.heldThreshold()) {
         this.heldFiredForClosure = true;
         this.pendingBlinkAt = null;
-        this.emitGesture(events, 'SELECT', 'held_blink', now);
+        this.emitGesture(events, 'SELECT', 'held_blink', sampleT);
       }
+      this.resolvePendingDouble(events, sampleT);
     }
 
-    this.resolvePendingDouble(events, now);
     return events;
   }
 

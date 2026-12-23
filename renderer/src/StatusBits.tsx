@@ -1,6 +1,6 @@
 import type { Engine } from './useEngine';
 
-export type DisplayState = 'fallback' | 'calibrating' | 'ready' | 'low_signal' | 'talking' | 'paused' | 'uncalibrated';
+export type DisplayState = 'fallback' | 'calibrating' | 'ready' | 'blink_only' | 'low_signal' | 'talking' | 'paused' | 'uncalibrated';
 
 export function displayState(engine: Engine): DisplayState {
   if (engine.pausedByCaregiver || engine.status?.readiness === 'paused') return 'paused';
@@ -8,7 +8,7 @@ export function displayState(engine: Engine): DisplayState {
   if (engine.status?.talking) return 'talking';
   const r = engine.status?.readiness;
   if (r === 'calibrating') return 'calibrating';
-  if (r === 'ready') return 'ready';
+  if (r === 'ready') return engine.status?.reason === 'ok' ? 'ready' : 'blink_only';
   if (r === 'low_signal') return 'low_signal';
   return 'uncalibrated';
 }
@@ -17,6 +17,7 @@ const LABELS: Record<DisplayState, string> = {
   fallback: 'Keyboard + Dwell',
   calibrating: 'Calibrating',
   ready: 'Ready',
+  blink_only: 'Ready: blinks only',
   low_signal: 'Low Signal — Hold Still',
   talking: 'Talking Suppressed',
   paused: 'Paused by caregiver',
@@ -27,6 +28,7 @@ const TONES: Record<DisplayState, string> = {
   fallback: 'border-mist-dim text-mist',
   calibrating: 'border-ice text-ice',
   ready: 'border-ok text-ok',
+  blink_only: 'border-ice text-ice',
   low_signal: 'border-warn text-warn',
   talking: 'border-warn text-warn',
   paused: 'border-focus text-focus',

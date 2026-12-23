@@ -50,6 +50,9 @@ export class SignalGate {
   private lastTalkingAt = Number.NEGATIVE_INFINITY;
   private lastFrameAt = Number.NEGATIVE_INFINITY;
   private lastConfidence: number | undefined;
+  // Packets often carry only one signal, so each signal keeps its last verdict.
+  private breathOk = false;
+  private blinkOk = false;
   private lastReadiness: Readiness = 'uncalibrated';
   private lastReason: GateReason = 'uncalibrated';
 
@@ -61,6 +64,8 @@ export class SignalGate {
     this.lastTalkingAt = Number.NEGATIVE_INFINITY;
     this.lastFrameAt = Number.NEGATIVE_INFINITY;
     this.lastConfidence = undefined;
+    this.breathOk = false;
+    this.blinkOk = false;
   }
 
   /** Readiness when no new frame has arrived, e.g. on a UI tick. */
@@ -75,6 +80,10 @@ export class SignalGate {
   }
 
   process(frame: SignalFrame, ctx: GateContext): GatedFrame {
+    if (frame.receivedAt - this.lastFrameAt > this.opts.staleAfterMs) {
+      this.breathOk = false;
+      this.blinkOk = false;
+    }
     this.lastFrameAt = frame.receivedAt;
     if (frame.breathConfidence !== undefined) this.lastConfidence = frame.breathConfidence;
     const confidence = frame.breathConfidence ?? this.lastConfidence;
@@ -89,6 +98,10 @@ export class SignalGate {
     const stableTrace: TracePoint[] = frame.breathTrace.filter((p) => p.stable);
     const stableBlink: DetectionPoint[] = frame.blink.filter((p) => p.stable);
 
+    const confidenceOk = confidence === undefined || confidence >= this.opts.minBreathConfidence;
+    if (frame.breathTrace.length > 0) this.breathOk = confidenceOk && stableTrace.length === frame.breathTrace.length;
+    if (frame.blink.length > 0) this.blinkOk = stableBlink.length > 0;
+
     let readiness: Readiness;
     let reason: GateReason;
     let breathUsable = false;
@@ -100,18 +113,17 @@ export class SignalGate {
     } else if (ctx.validationCode !== undefined && ctx.validationCode !== 0) {
       readiness = 'low_signal';
       reason = 'camera_not_ready';
-    } else if (frame.breathTrace.length === 0 && frame.blink.length === 0) {
+    } else if (!this.breathOk && !this.blinkOk && frame.breathTrace.length === 0 && frame.blink.length === 0) {
       readiness = 'low_signal';
       reason = 'no_signal';
     } else {
-      const confidenceOk = confidence === undefined || confidence >= this.opts.minBreathConfidence;
-      const breathStable = frame.breathTrace.length > 0 && stableTrace.length === frame.breathTrace.length;
-      breathUsable = confidenceOk && breathStable;
-      blinkUsable = stableBlink.length > 0;
+      breathUsable = this.breathOk;
+      blinkUsable = this.blinkOk;
 
-      if (breathUsable || (blinkUsable && frame.breathTrace.length === 0)) {
+      // Blinks do not depend on the breathing verdict, which takes a while to settle.
+      if (breathUsable || blinkUsable) {
         readiness = 'ready';
-        reason = 'ok';
+        reason = breathUsable ? 'ok' : confidenceOk ? 'unstable' : 'low_confidence';
       } else if (!confidenceOk) {
         readiness = 'low_signal';
         reason = 'low_confidence';
