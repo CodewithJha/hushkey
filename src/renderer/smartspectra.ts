@@ -102,7 +102,8 @@ export class HushkeyCamera {
     });
     sdk.on('validationStatus', (code, _ts, hint) => {
       api.reportValidation(code);
-      this.cb.onValidation?.(code, VALIDATION_HINTS[code] ?? hint ?? '');
+      // The SDK words a hint even when all is well, which would read as a warning.
+      this.cb.onValidation?.(code, code === ValidationCode.kOk ? '' : (VALIDATION_HINTS[code] ?? hint ?? ''));
     });
     sdk.on('error', (code, message, retryable) => {
       const text = ERROR_TEXT[code] ?? message;
