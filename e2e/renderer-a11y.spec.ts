@@ -19,16 +19,15 @@ test.describe('renderer accessibility and layout', () => {
 
       await expect(page.getByRole('heading', { name: /before the camera turns on/i })).toBeVisible();
       await expect(page.getByRole('list', { name: /privacy commitments/i })).toBeVisible();
-      await expect(page.getByRole('status').filter({ hasText: /fallback mode/i })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: /keyboard and mouse mode/i })).toBeVisible();
       await assertNoHorizontalOverflow(page);
 
-      const fallback = page.getByRole('button', { name: /continue with keyboard \/ dwell/i });
+      const fallback = page.getByRole('button', { name: /continue with keyboard or mouse/i });
       await fallback.focus();
       await expect(fallback).toBeFocused();
 
       await enterFallback(page);
-      await expect(page.getByRole('status').filter({ hasText: /keyboard \+ dwell/i }).first()).toBeVisible();
-      await expect(page.getByRole('region', { name: /switch instruments/i })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: /keyboard and mouse/i }).first()).toBeVisible();
       await expect(page.getByRole('button', { name: 'Reading' })).toBeVisible();
       await expect(page.getByRole('button', { name: /caregiver override/i })).toBeVisible();
       await assertNoHorizontalOverflow(page);

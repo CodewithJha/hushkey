@@ -171,6 +171,7 @@ test.describe('session log export', () => {
   test('fallback JSON and Markdown downloads are valid', async ({ page }) => {
     const hygiene = await fallbackWorkbench(page);
 
+    await page.getByRole('button', { name: /caregiver override/i }).click();
     const [jsonDownload] = await Promise.all([
       page.waitForEvent('download'),
       page.getByRole('button', { name: /export json/i }).click(),
@@ -198,8 +199,9 @@ test.describe('session log export', () => {
 
   test('desktop export invokes IPC when the bridge is exposed', async ({ page }) => {
     const hygiene = await openDesktop(page);
-    await page.getByRole('button', { name: /use keyboard \/ dwell instead/i }).click();
+    await page.getByRole('button', { name: /use keyboard or mouse instead/i }).click();
     await expect(page.getByRole('button', { name: 'Reading' })).toBeVisible();
+    await page.getByRole('button', { name: /caregiver override/i }).click();
     await page.getByRole('button', { name: /export json/i }).click();
     await expect(page.getByText(/saved json log/i)).toBeVisible();
     await page.getByRole('button', { name: /export markdown/i }).click();

@@ -21,9 +21,9 @@ test.describe('calibration', () => {
     await expect(page.getByLabel(/local camera alignment preview/i)).toBeVisible();
     await expect(page.getByText(/local only\. never recorded or saved/i)).toBeVisible();
 
-    await page.getByRole('button', { name: /cancel and use keyboard \/ dwell/i }).click();
+    await page.getByRole('button', { name: /cancel and use keyboard or mouse/i }).click();
     await expect(page.getByRole('button', { name: 'Reading' })).toBeVisible();
-    await expect(page.getByText(/keyboard \+ dwell fallback mode/i)).toBeVisible();
+    await expect(page.getByText(/keyboard and mouse mode/i)).toBeVisible();
     const state = await page.evaluate(() => window.__e2e);
     expect(state?.cancelCalls ?? 0).toBeGreaterThan(0);
     assertClean(hygiene);

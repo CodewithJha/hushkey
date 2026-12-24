@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useSwitchNav } from './useSwitchNav';
 import type { Engine } from './useEngine';
 import { Logo } from './icons';
@@ -14,6 +14,7 @@ export function ConsentGate({ engine, onDone }: Props) {
   // A rejected key must be replaceable here; there is no other place to change it.
   const needsKey = desktop && (missingKey || /API key/.test(engine.error ?? ''));
   const keyInput = useRef<HTMLInputElement>(null);
+  const [keySaved, setKeySaved] = useState(false);
   const choices = [
     ...(desktop
       ? [
@@ -36,38 +37,48 @@ export function ConsentGate({ engine, onDone }: Props) {
   const nav = useSwitchNav({ items: choices, enabled: !engine.starting });
 
   return (
-    <main className="stagger mx-auto flex min-h-full max-w-3xl flex-col justify-center gap-5 px-6 py-8">
+    <main className="stagger mx-auto flex min-h-full max-w-4xl flex-col justify-center gap-5 px-6 py-6">
       <header>
         <p className="kicker">
-          <Logo /> Hushkey · first launch
+          <Logo /> Hushkey · hands-free switch
         </p>
-        <h1 className="mt-3 text-4xl leading-tight font-bold">Before the camera turns on</h1>
-        <p className="text-muted mt-2 text-lg">
-          Hushkey can use your webcam to read slow breaths out and held blinks as switch presses. Please read how it
-          handles that, then choose.
+        <h1 className="mt-2 text-3xl leading-tight font-bold">Control your computer with your breath and eyes</h1>
+        <p className="text-muted mt-2 text-base">
+          For people who cannot use their hands. Your webcam, read live by the Presage SmartSpectra SDK, is the switch.
         </p>
       </header>
 
-      <ul className="stagger grid gap-3 md:grid-cols-2" aria-label="Privacy commitments">
+      <ol className="grid gap-3 sm:grid-cols-3" aria-label="The three gestures">
         {[
-          ['Processed on this device', 'Camera frames are analysed locally by the Presage SmartSpectra SDK. Nothing is uploaded by Hushkey.'],
-          ['Telemetry off', 'SmartSpectra is started with enableTelemetry=false, so usage telemetry is disabled.'],
-          ['No video recording', 'Frames are not saved, recorded or written to disk. Only derived breath and blink timings are used.'],
-          ['Not a medical device', 'Hushkey makes no medical or diagnostic claims. It is an access tool, not a health monitor.'],
-        ].map(([t, d]) => (
-          <li key={t} className="border-line bg-surface rounded-xl border p-4">
-            <h2 className="text-base font-bold">{t}</h2>
-            <p className="text-muted mt-1 text-sm">{d}</p>
+          ['Breathe out slowly', 'Next', 'The highlight moves on.'],
+          ['Close your eyes, then open', 'Select', 'Wait for one tick, about a second.'],
+          ['Keep your eyes shut', 'Back', 'Wait for two ticks, about 2 seconds.'],
+        ].map(([how, what, when]) => (
+          <li key={what} className="border-line bg-surface rounded-xl border p-4">
+            <p className="text-2xl font-bold tracking-tight">{what}</p>
+            <p className="mt-1 text-base">{how}</p>
+            <p className="text-muted text-sm">{when}</p>
           </li>
         ))}
-      </ul>
+      </ol>
+
+      <section aria-labelledby="privacy-title">
+        <h2 id="privacy-title" className="text-base font-bold">
+          Before the camera turns on
+        </h2>
+        <ul className="text-muted mt-1 grid gap-x-6 text-sm sm:grid-cols-2" aria-label="Privacy commitments">
+          <li>Video is read on this computer. It is never recorded, saved or uploaded.</li>
+          <li>Only breathing, blinks, eye openness and talking are read, to control this screen.</li>
+          <li>Saved here: your calibration timings and this choice. SDK telemetry is off.</li>
+          <li>Not a medical device. You can turn the camera off at any time.</li>
+        </ul>
+      </section>
 
       {!desktop && (
         <p role="status" className="border-line bg-surface text-muted rounded-xl border p-4 text-sm">
-          <strong className="text-warn">Keyboard + Dwell Fallback Mode.</strong> This page is open in a browser, so live
-          webcam sensing is unavailable. Breath and blink control needs the Hushkey Electron desktop build with
-          @smartspectra/node-sdk. You can still use every workspace with the keyboard (Tab / arrows to move, Enter / Space
-          to select) or by holding the pointer over an item (dwell).
+          <strong className="text-warn">Keyboard and mouse mode.</strong> This page is open in a browser, so the camera
+          switch is off. Breath and blink control needs the Hushkey desktop app. Every screen works with Tab or arrows,
+          Enter or Space, or by holding the pointer still.
         </p>
       )}
 
@@ -77,47 +88,17 @@ export function ConsentGate({ engine, onDone }: Props) {
         </p>
       )}
 
-      <div className="flex flex-wrap gap-4">
-        {desktop && (
-          <button
-            type="button"
-            {...nav.itemProps('camera')}
-            disabled={engine.starting}
-            aria-busy={engine.starting}
-            className={
-              'btn relative min-h-14 flex-1 px-6 text-lg ' +
-              (nav.isFocused('camera') ? 'sw-focus' : '')
-            }
-          >
-            <span className="dwell-ring" style={{ ['--dwell' as string]: nav.dwellFor('camera') }} />
-            {engine.starting ? 'Starting camera and Presage SDK…' : 'I agree — start the camera'}
-          </button>
-        )}
-        <button
-          type="button"
-          {...nav.itemProps('fallback')}
-          disabled={engine.starting}
-          className={
-            'btn relative min-h-14 flex-1 px-6 text-lg ' +
-            (nav.isFocused('fallback') ? 'sw-focus' : '')
-          }
-        >
-          <span className="dwell-ring" style={{ ['--dwell' as string]: nav.dwellFor('fallback') }} />
-          {desktop ? 'Use keyboard / dwell instead' : 'Continue with keyboard / dwell'}
-        </button>
-      </div>
-
       {needsKey && (
         <form
-          className="border-line bg-surface flex flex-wrap items-center gap-3 rounded-xl border p-4"
+          className="border-line-strong bg-surface flex flex-wrap items-center gap-3 rounded-xl border p-4"
           onSubmit={(e) => {
             e.preventDefault();
-            void engine.saveApiKey(keyInput.current?.value ?? '');
+            void engine.saveApiKey(keyInput.current?.value ?? '').then(setKeySaved);
           }}
         >
           <label htmlFor="api-key" className="w-full text-sm">
             {missingKey
-              ? 'The camera switch needs a free Presage API key from physiology.presagetech.com. Paste it once; it is saved on this computer only.'
+              ? 'One-time setup: paste your free Presage API key from physiology.presagetech.com. It is saved on this computer only.'
               : 'Paste a working Presage API key from physiology.presagetech.com, save it, then start the camera again.'}
           </label>
           <input
@@ -134,10 +115,38 @@ export function ConsentGate({ engine, onDone }: Props) {
           </button>
         </form>
       )}
+      {keySaved && (
+        <p role="status" className="text-ok text-base font-bold">
+          Key saved. Now start the camera.
+        </p>
+      )}
+
+      <div className="flex flex-wrap gap-4">
+        {desktop && (
+          <button
+            type="button"
+            {...nav.itemProps('camera')}
+            disabled={engine.starting}
+            aria-busy={engine.starting}
+            className={'btn btn-primary relative min-h-14 flex-1 px-6 text-lg ' + (nav.isFocused('camera') ? 'sw-focus' : '')}
+          >
+            <span className="dwell-ring" style={{ ['--dwell' as string]: nav.dwellFor('camera') }} />
+            {engine.starting ? 'Starting camera and Presage SDK…' : 'I agree, start the camera'}
+          </button>
+        )}
+        <button
+          type="button"
+          {...nav.itemProps('fallback')}
+          disabled={engine.starting}
+          className={'btn relative min-h-14 flex-1 px-6 text-lg ' + (nav.isFocused('fallback') ? 'sw-focus' : '')}
+        >
+          <span className="dwell-ring" style={{ ['--dwell' as string]: nav.dwellFor('fallback') }} />
+          {desktop ? 'Use keyboard or mouse instead' : 'Continue with keyboard or mouse'}
+        </button>
+      </div>
 
       <p className="text-muted text-center text-xs">
-        Move between choices with Tab or the arrow keys, select with Enter, Space, or by holding the pointer still.
-        {desktop ? ' You can withdraw camera consent at any time from the workbench.' : ''}
+        Choose with Tab or the arrow keys, then Enter or Space, or hold the pointer still on a button.
       </p>
     </main>
   );

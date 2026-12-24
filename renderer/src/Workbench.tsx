@@ -16,7 +16,6 @@ import {
 } from './audio';
 import { Instruments } from './Instruments';
 import { CameraPreview } from './CameraPreview';
-import { displayState } from './StatusBits';
 import { Logo, WORKSPACE_ICONS } from './icons';
 import { loadPhrases, savePhrases } from './phrases';
 import { PhraseEditor } from './PhraseEditor';
@@ -90,6 +89,11 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
   const toGroups = useCallback(() => setGroup(null), []);
 
   const [helpNote, setHelpNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!helpNote) return;
+    const id = window.setTimeout(() => setHelpNote(null), 6000);
+    return () => window.clearTimeout(id);
+  }, [helpNote]);
 
   const clearHelp = useCallback(() => {
     setHelpActive(false);
@@ -246,17 +250,15 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
   const cls = (id: string, base: string) => base + ' relative ' + (nav.isFocused(id) ? 'sw-focus' : '');
   const ring = (id: string) => <span className="dwell-ring" style={{ ['--dwell' as string]: nav.dwellFor(id) }} />;
   const btn = 'btn min-h-12 px-5 text-base';
-  const lowSignal = displayState(engine) === 'low_signal';
   const previewAllowed = engine.usingCamera && !!engine.previewStream;
 
   return (
     <div className="flex min-h-full flex-col">
       {!engine.usingCamera && (
         <p role="status" className="border-line text-muted border-b px-6 py-1.5 text-center text-xs">
-          <strong className="text-warn">Keyboard + Dwell Fallback Mode.</strong>{' '}
-          {engine.mode === 'desktop'
-            ? 'Camera sensing is off. Use Tab / arrows to move and Enter / Space or dwell to select.'
-            : 'Live webcam sensing requires the Hushkey Electron desktop build with @smartspectra/node-sdk. Use Tab / arrows to move and Enter / Space or dwell to select.'}
+          <strong className="text-warn">Keyboard and mouse mode.</strong>{' '}
+          {engine.mode === 'desktop' ? 'The camera is off.' : 'The camera switch needs the Hushkey desktop app.'} Move with
+          Tab or arrows, select with Enter or Space, or hold the pointer still.
         </p>
       )}
 
@@ -267,25 +269,16 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
           <Logo />
           <span className="text-lg font-bold tracking-tight">Hushkey</span>
           <span className="border-line-strong text-muted ml-1 border-l pl-3 text-sm">
-            {view === 'home' ? 'Switch workbench' : WORKSPACES.find((w) => w.id === view)?.name}
+            {view === 'home' ? 'Home' : WORKSPACES.find((w) => w.id === view)?.name}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ReadinessBadge engine={engine} />
-          <button
-            type="button"
-            onClick={() => void exportLog('json')}
-            className="btn btn-ghost min-h-9 px-3 text-sm"
-          >
-            Export JSON
-          </button>
-          <button
-            type="button"
-            onClick={() => void exportLog('markdown')}
-            className="btn btn-ghost min-h-9 px-3 text-sm"
-          >
-            Export Markdown
-          </button>
+          {previewAllowed && (
+            <button type="button" aria-pressed={showPreview} onClick={() => setShowPreview((v) => !v)} className="btn btn-ghost min-h-9 px-3 text-sm">
+              {showPreview ? 'Hide camera view' : 'Show camera view'}
+            </button>
+          )}
           {engine.mode === 'desktop' && !engine.usingCamera && (
             <button type="button" onClick={onCamera} className="btn btn-primary min-h-9 px-4 text-sm">
               Turn on camera
@@ -297,24 +290,15 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-6xl px-6 pt-4">
-        <Instruments engine={engine} />
-      </div>
-
-      {(previewAllowed || lowSignal) && (
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-start gap-4 px-6 pt-4">
-          {previewAllowed && (
-            <button
-              type="button"
-              aria-pressed={showPreview}
-              onClick={() => setShowPreview((v) => !v)}
-              className="btn min-h-9 px-3 text-sm"
-            >
-              {showPreview ? 'Hide alignment preview' : 'Show alignment preview'}
-            </button>
-          )}
-          {lowSignal && engine.cameraHint && <p className="text-warn text-sm">{engine.cameraHint}</p>}
-          <CameraPreview stream={engine.previewStream} visible={showPreview && previewAllowed} />
+      {engine.usingCamera && (
+        <div className="mx-auto w-full max-w-6xl px-6 pt-4">
+          <div className="preview-row flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <Instruments engine={engine} />
+            </div>
+            <CameraPreview stream={engine.previewStream} visible={showPreview && previewAllowed} />
+          </div>
+          {engine.cameraHint && <p className="text-warn pt-2 text-center text-sm">{engine.cameraHint}</p>}
         </div>
       )}
 
@@ -327,7 +311,7 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
         </div>
       )}
 
-      {exportNote && (
+      {exportNote && !caregiverOpen && (
         <p role="status" className="text-muted px-6 pt-3 text-center text-sm">
           {exportNote}
         </p>
@@ -341,9 +325,20 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
       <main key={view} className={'mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-5' + (view === 'home' ? ' justify-center' : '')}>
         {view === 'home' && (
           <section aria-labelledby="home-title" className="grid gap-4">
-            <h1 id="home-title" className="sr-only">
-              Choose a workspace
-            </h1>
+            <header className="text-center">
+              <h1 id="home-title" className="text-2xl font-bold">
+                What would you like to do?
+              </h1>
+              <p className="text-muted mt-1 text-base">
+                {engine.pausedByCaregiver
+                  ? 'Paused by caregiver. Keyboard, mouse, breath and blink wait until resume.'
+                  : engine.usingCamera && engine.status?.blinkOnly
+                    ? 'The highlight moves by itself. Close your eyes until the tick to select it.'
+                    : engine.usingCamera
+                      ? 'Breathe out slowly to move the highlight. Close your eyes until the tick to select it.'
+                      : 'Move with Tab or the arrows and press Enter, or hold the pointer still on a tile.'}
+              </p>
+            </header>
             <div className="stagger grid gap-4 sm:grid-cols-2">
               {WORKSPACES.map((w) => (
                 <button
@@ -351,7 +346,7 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
                   type="button"
                   {...nav.itemProps(w.id)}
                   aria-label={w.name}
-                  className={cls(w.id, 'tile flex min-h-44 flex-col justify-between gap-5 p-5' + (w.id === 'help' ? ' btn-danger' : ''))}
+                  className={cls(w.id, 'tile home-tile flex min-h-44 flex-col justify-between gap-5 p-5' + (w.id === 'help' ? ' btn-danger' : ''))}
                 >
                   {ring(w.id)}
                   {WORKSPACE_ICONS[w.id]}
@@ -362,15 +357,6 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
                 </button>
               ))}
             </div>
-            <p className="text-muted text-center text-sm">
-              {engine.pausedByCaregiver
-                ? 'Paused by caregiver. Keyboard, dwell, click, breath and blink wait until resume.'
-                : engine.usingCamera && engine.status?.blinkOnly
-                  ? 'Blinks only: the highlight moves by itself. Held or double blink: select. Eyes shut for 2 seconds: back.'
-                  : engine.usingCamera
-                  ? 'Slow breath out: next item. Held or double blink: select. Eyes shut for 2 seconds: back. The ribbons above show progress.'
-                  : 'No live signal is shown because no camera is running. Tab, arrows, Enter, Space and dwell still work.'}
-            </p>
           </section>
         )}
 
@@ -552,7 +538,7 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
           Next: slow breath out <kbd className="kbd">Tab</kbd> <kbd className="kbd">→</kbd>
         </span>
         <span>
-          Select: held blink, dwell <kbd className="kbd">Enter</kbd> <kbd className="kbd">Space</kbd>
+          Select: close eyes, open <kbd className="kbd">Enter</kbd> <kbd className="kbd">Space</kbd>
         </span>
         <span>
           Back: eyes shut 2 s <kbd className="kbd">Esc</kbd>
@@ -662,6 +648,7 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
               </p>
             )}
             {phoneNote && <p className="text-warn mt-4 text-sm">{phoneNote}</p>}
+            {exportNote && <p className="text-muted mt-4 text-sm">{exportNote}</p>}
             {phraseNote && <p className="text-muted mt-4 text-sm">{phraseNote}</p>}
               </>
             )}

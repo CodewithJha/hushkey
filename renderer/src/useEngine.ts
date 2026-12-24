@@ -11,6 +11,7 @@ import {
   type SwitchEvent,
 } from './bridge';
 import { downloadText, LocalSessionLog } from './localLog';
+import { pushSignal, resetSignal } from './LiveSignal';
 
 export type InputMode = 'desktop' | 'fallback';
 
@@ -34,7 +35,7 @@ export interface Engine {
   phoneUrl: string | null;
   setPhoneUrl(url: string | null): void;
   grantConsent(): Promise<boolean>;
-  saveApiKey(key: string): Promise<void>;
+  saveApiKey(key: string): Promise<boolean>;
   useFallback(): void;
   startCalibration(blinkOnly?: boolean): Promise<void>;
   cancelCalibration(): Promise<void>;
@@ -104,6 +105,7 @@ export function useEngine(): Engine {
     cameraRef.current = null;
     setPreviewStream(null);
     setUsingCamera(false);
+    resetSignal();
     await camera?.stop().catch(() => undefined);
   }, []);
 
@@ -132,6 +134,7 @@ export function useEngine(): Engine {
       }
       const camera = new window.HushkeyCamera({
         onPreview: (stream) => setPreviewStream(stream),
+        onSignal: pushSignal,
         onValidation: (_code, hint) => setCameraHint(hint || null),
         onError: (message) => setError(message),
       });
@@ -157,13 +160,15 @@ export function useEngine(): Engine {
 
   const saveApiKey = useCallback(
     async (key: string) => {
-      if (!bridge) return;
+      if (!bridge) return false;
       try {
         const r = await bridge.setApiKey(key);
         setError(r.ok ? null : r.error);
         if (r.ok) setStatus(r.value);
+        return r.ok;
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
+        return false;
       }
     },
     [bridge],

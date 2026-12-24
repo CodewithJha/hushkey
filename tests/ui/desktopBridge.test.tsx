@@ -54,7 +54,7 @@ it('a stopped camera is not a caregiver pause', async () => {
   desktopBridge();
   const user = userEvent.setup();
   render(<App />);
-  await user.click(screen.getByRole('button', { name: /keyboard \/ dwell instead/i }));
+  await user.click(screen.getByRole('button', { name: /keyboard or mouse instead/i }));
   await user.click(screen.getByRole('button', { name: 'Quick Phrases' }));
   await user.click(screen.getByRole('button', { name: /^needs/i }));
   await user.click(screen.getByRole('button', { name: /i need water/i }));
@@ -66,7 +66,7 @@ it('pausing and resuming sends each once, not in a loop', async () => {
   const sent = desktopBridge();
   const user = userEvent.setup();
   render(<App />);
-  await user.click(screen.getByRole('button', { name: /keyboard \/ dwell instead/i }));
+  await user.click(screen.getByRole('button', { name: /keyboard or mouse instead/i }));
   await user.click(screen.getByRole('button', { name: /caregiver override/i }));
   await user.click(screen.getByRole('button', { name: /resume hands-free control/i }));
   await act(() => new Promise((r) => setTimeout(r, 50)));

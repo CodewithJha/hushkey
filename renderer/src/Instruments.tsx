@@ -1,11 +1,25 @@
 import type { Engine } from './useEngine';
-import { displayState, readinessLabel } from './StatusBits';
+import { displayState } from './StatusBits';
+import { BreathWave, EyeBar } from './LiveSignal';
 
 interface Props {
   engine: Engine;
 }
 
 const QUALITY = { none: 0, low: 1, fair: 2, good: 3 } as const;
+
+const REASONS: Record<string, string> = {
+  ok: 'Reading your breathing and eyes.',
+  paused: 'Paused.',
+  uncalibrated: 'Not set up yet.',
+  calibrating: 'Learning your breathing.',
+  camera_not_ready: 'Adjust how you sit.',
+  stale: 'Waiting for the camera.',
+  low_confidence: 'Breathing not clear yet. Blinks still work.',
+  unstable: 'Hold still a moment.',
+  no_signal: 'Waiting for the camera.',
+  stopped: 'Camera off.',
+};
 
 /**
  * Breath ribbon, blink-hold meter and signal gauge.
@@ -31,6 +45,7 @@ export function Instruments({ engine }: Props) {
           <span>Slow breath out</span>
           <span className="instrument-value">{camera ? Math.round(exhale * 100) + '%' : '—'}</span>
         </div>
+        {camera && <BreathWave />}
         <div
           className={'ribbon' + (exhale >= 1 ? ' ribbon-fire' : '')}
           role="meter"
@@ -41,20 +56,21 @@ export function Instruments({ engine }: Props) {
         >
           <span className="ribbon-fill" style={{ width: exhale * 100 + '%' }} />
         </div>
-        <p className="instrument-note">
+        <p className="instrument-note instrument-hint">
           {engine.status?.blinkOnly
             ? 'Not used. The highlight moves by itself.'
             : gated
-              ? 'Breath input is gated.'
-              : 'Fills as a slow exhale builds toward Next.'}
+              ? 'Breathing is not used right now.'
+              : 'Fills as you breathe out slowly. Full means Next.'}
         </p>
       </div>
 
       <div className="instrument">
         <div className="instrument-head">
-          <span>Blink hold</span>
+          <span>Eyes closed</span>
           <span className="instrument-value">{hold ?? (pending ? 'Double blink' : camera ? Math.round(blink * 100) + '%' : '—')}</span>
         </div>
+        {camera && <EyeBar />}
         <div
           className={'ribbon ribbon-blink' + (blink >= 1 ? ' ribbon-fire' : '') + (pending ? ' ribbon-pending' : '')}
           role="meter"
@@ -65,21 +81,20 @@ export function Instruments({ engine }: Props) {
         >
           <span className="ribbon-fill" style={{ width: (pending ? 0.55 : blink) * 100 + '%' }} />
         </div>
-        <p className="instrument-note">
+        <p className="instrument-note instrument-hint">
           {gated
-            ? 'Blink input is gated.'
+            ? 'Blinks are not used right now.'
             : hold === 'Select'
               ? 'Open your eyes to select, or keep them shut to go back.'
-              : 'Hold and open to select. Hold 2 seconds to go back.'}
+              : 'Close until the tick, then open: Select. 2 seconds: Back.'}
         </p>
       </div>
 
       <div className="instrument">
         <div className="instrument-head">
-          <span>Signal</span>
-          <span className="instrument-value">{readinessLabel(engine)}</span>
+          <span>Presage SmartSpectra, live</span>
         </div>
-        <div className="gauge" role="img" aria-label={'Signal quality ' + quality + (talking ? ', talking suppressed' : '')}>
+        <div className="gauge" role="img" aria-label={'Signal quality ' + quality + (talking ? ', waiting while you talk' : '')}>
           {[1, 2, 3].map((n) => (
             <span key={n} className={'gauge-bar' + (QUALITY[quality] >= n ? ' gauge-on' : '') + (talking ? ' gauge-talk' : '')} />
           ))}
@@ -88,10 +103,10 @@ export function Instruments({ engine }: Props) {
           {talking
             ? 'Talking detected. Gestures wait until speech ends.'
             : camera
-              ? engine.status?.reason?.replace(/_/g, ' ') ?? 'Waiting for a camera frame.'
+              ? REASONS[engine.status?.reason ?? 'no_signal'] ?? 'Waiting for the camera.'
               : engine.pausedByCaregiver
                 ? 'Paused by caregiver. Resume from the caregiver panel.'
-                : 'No camera in this mode. Keyboard and dwell stay live.'}
+                : 'No camera in this mode. Keyboard and mouse still work.'}
         </p>
       </div>
     </section>

@@ -14,14 +14,14 @@ export function displayState(engine: Engine): DisplayState {
 }
 
 const LABELS: Record<DisplayState, string> = {
-  fallback: 'Keyboard + Dwell',
+  fallback: 'Keyboard and mouse',
   calibrating: 'Calibrating',
   ready: 'Ready',
   blink_only: 'Ready: blinks only',
-  low_signal: 'Low Signal — Hold Still',
-  talking: 'Talking Suppressed',
+  low_signal: 'Weak signal: hold still',
+  talking: 'Waiting while you talk',
   paused: 'Paused by caregiver',
-  uncalibrated: 'Not calibrated',
+  uncalibrated: 'Not set up yet',
 };
 
 const TONES: Record<DisplayState, string> = {

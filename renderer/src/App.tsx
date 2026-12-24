@@ -3,12 +3,23 @@ import { Calibration } from './Calibration';
 import { ConsentGate } from './ConsentGate';
 import { Workbench } from './Workbench';
 import { useEngine } from './useEngine';
+import { Feedback } from './Feedback';
+import { Practice } from './Practice';
 
-type Screen = 'consent' | 'calibration' | 'workbench';
+type Screen = 'consent' | 'calibration' | 'practice' | 'workbench';
 
 export function App() {
   const engine = useEngine();
   const [screen, setScreen] = useState<Screen>('consent');
+  return (
+    <>
+      <Screens engine={engine} screen={screen} setScreen={setScreen} />
+      <Feedback engine={engine} />
+    </>
+  );
+}
+
+function Screens({ engine, screen, setScreen }: { engine: ReturnType<typeof useEngine>; screen: Screen; setScreen: (s: Screen) => void }) {
 
   if (screen === 'consent') {
     return (
@@ -22,7 +33,8 @@ export function App() {
     return (
       <Calibration
         engine={engine}
-        onContinue={() => setScreen('workbench')}
+        onContinue={() => setScreen('practice')}
+        onKeep={() => setScreen('workbench')}
         onCamera={() => setScreen('consent')}
         onSkip={() => {
           void engine.cancelCalibration();
@@ -31,6 +43,9 @@ export function App() {
         }}
       />
     );
+  }
+  if (screen === 'practice') {
+    return <Practice engine={engine} onDone={() => setScreen('workbench')} />;
   }
   return (
     <Workbench

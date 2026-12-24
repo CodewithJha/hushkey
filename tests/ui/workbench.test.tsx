@@ -24,7 +24,7 @@ afterEach(() => {
 
 async function openFallback(user: ReturnType<typeof userEvent.setup>) {
   render(<App />);
-  await user.click(screen.getByRole('button', { name: /continue with keyboard \/ dwell/i }));
+  await user.click(screen.getByRole('button', { name: /continue with keyboard or mouse/i }));
 }
 
 describe('workbench fallback UI', () => {
@@ -32,9 +32,7 @@ describe('workbench fallback UI', () => {
     const user = userEvent.setup();
     await openFallback(user);
 
-    expect(screen.getByText(/keyboard \+ dwell fallback mode/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /export json/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /export markdown/i })).toBeTruthy();
+    expect(screen.getByText(/keyboard and mouse mode/i)).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Reading' }));
     expect(screen.getByRole('heading', { name: /the window at dawn/i })).toBeTruthy();
@@ -79,7 +77,8 @@ describe('workbench fallback UI', () => {
       return 'blob:hushkey-test';
     });
     await openFallback(user);
-    await user.click(screen.getByRole('button', { name: /export json/i }));
+    await user.click(screen.getByRole('button', { name: /caregiver override/i }));
+    await user.click(screen.getByRole('button', { name: /export json log/i }));
     expect(created.length).toBeGreaterThan(0);
     expect(screen.getByText(/downloaded json log/i)).toBeTruthy();
   });

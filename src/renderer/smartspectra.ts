@@ -21,6 +21,7 @@ import {
 } from '@smartspectra/node-sdk/renderer';
 import { decodeMetrics } from '@smartspectra/node-sdk/messages';
 import { toSignalFrame } from '../shared/metrics';
+import type { SignalFrame } from '../engine/types';
 import { CAMERA_CONSTRAINTS, lockCamera, sizedForSdk } from './capture';
 
 export const REQUESTED_METRICS = [
@@ -34,6 +35,8 @@ export const REQUESTED_METRICS = [
 
 export interface CameraCallbacks {
   onPreview?(stream: MediaStream): void;
+  /** Each decoded packet, for the live drawings on screen. */
+  onSignal?(frame: SignalFrame): void;
   onError?(message: string, retryable: boolean): void;
   onValidation?(code: number, hint: string): void;
 }
@@ -114,7 +117,9 @@ export class HushkeyCamera {
     });
     sdk.on('metrics', (buf) => {
       try {
-        api.reportFrames([toSignalFrame(decodeMetrics(buf), Date.now())]);
+        const frame = toSignalFrame(decodeMetrics(buf), Date.now());
+        api.reportFrames([frame]);
+        this.cb.onSignal?.(frame);
       } catch (err) {
         api.reportSdkEvent('metrics decode failed: ' + String(err).slice(0, 80));
       }

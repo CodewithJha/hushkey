@@ -73,7 +73,7 @@ export async function openRenderer(page: Page): Promise<PageHygiene> {
 }
 
 export async function enterFallback(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /continue with keyboard \/ dwell|use keyboard \/ dwell instead/i }).click();
+  await page.getByRole('button', { name: /continue with keyboard or mouse|use keyboard or mouse instead/i }).click();
   await expect(page.getByRole('button', { name: 'Reading' })).toBeVisible();
 }
 
@@ -239,5 +239,5 @@ export async function openDesktop(page: Page, options: DesktopMockOptions = {}):
 }
 
 export async function acceptCamera(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /i agree — start the camera/i }).click();
+  await page.getByRole('button', { name: /i agree, start the camera/i }).click();
 }

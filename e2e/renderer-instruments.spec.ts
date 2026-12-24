@@ -2,15 +2,11 @@ import { expect, test } from '@playwright/test';
 import { acceptCamera, assertClean, enterFallback, openDesktop, openRenderer } from './helpers';
 
 test.describe('live instruments', () => {
-  test('fallback instruments render honest empty meters with accessible labels', async ({ page }) => {
+  test('without a camera no meters are shown', async ({ page }) => {
     const hygiene = await openRenderer(page);
     await enterFallback(page);
-    const instruments = page.getByRole('region', { name: /switch instruments/i });
-    await expect(instruments).toBeVisible();
-    await expect(page.getByRole('meter', { name: /exhale progress toward next item/i })).toHaveAttribute('aria-valuenow', '0');
-    await expect(page.getByRole('meter', { name: /blink hold progress toward select/i })).toHaveAttribute('aria-valuenow', '0');
-    await expect(page.getByRole('img', { name: /signal quality none/i })).toBeVisible();
-    await expect(page.getByText(/no camera in this mode/i)).toBeVisible();
+    await expect(page.getByRole('meter')).toHaveCount(0);
+    await expect(page.getByText(/keyboard and mouse mode/i)).toBeVisible();
     assertClean(hygiene);
   });
 
@@ -29,9 +25,9 @@ test.describe('live instruments', () => {
     await expect(page.getByRole('meter', { name: /exhale progress toward next item/i })).toHaveAttribute('aria-valuenow', '64');
     await expect(page.getByRole('meter', { name: /blink hold progress toward select/i })).toBeVisible();
     await expect(page.getByText(/double blink/i)).toBeVisible();
-    await expect(page.getByRole('img', { name: /signal quality good, talking suppressed/i })).toBeVisible();
+    await expect(page.getByRole('img', { name: /signal quality good, waiting while you talk/i })).toBeVisible();
     await expect(page.getByText(/talking detected/i)).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: /talking suppressed/i })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /waiting while you talk/i })).toBeVisible();
     assertClean(hygiene);
   });
 });

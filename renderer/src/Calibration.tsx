@@ -9,16 +9,18 @@ interface Props {
   engine: Engine;
   onContinue: () => void;
   onSkip: () => void;
+  /** Leave a recalibration and keep the profile there already is. */
+  onKeep: () => void;
   /** Back to the first screen, where the camera can be restarted or the key replaced. */
   onCamera: () => void;
 }
 
 const LABELS: Record<string, string> = {
-  continue: 'Open the workbench',
+  continue: 'Try your gestures',
   retry: 'Try calibration again',
   blinks: 'Use blinks only',
-  skip: 'Use keyboard / dwell instead',
-  cancel: 'Cancel and use keyboard / dwell',
+  skip: 'Use keyboard or mouse instead',
+  cancel: 'Cancel and use keyboard or mouse',
   keep: 'Cancel, keep my old calibration',
   breathing: 'Try breathing again',
   camera: 'Fix the camera or key',
@@ -26,7 +28,7 @@ const LABELS: Record<string, string> = {
 
 const AUTO_BLINKS_S = 20;
 
-export function Calibration({ engine, onContinue, onSkip, onCamera }: Props) {
+export function Calibration({ engine, onContinue, onSkip, onKeep, onCamera }: Props) {
   const cal = engine.calibration;
   const phase = cal?.phase ?? 'idle';
   const running = phase === 'settling' || phase === 'rest' || phase === 'prompt_slow_exhale';
@@ -59,7 +61,7 @@ export function Calibration({ engine, onContinue, onSkip, onCamera }: Props) {
     // Start once on entry.
   }, []);
 
-  const keep = { id: 'keep', onSelect: () => void engine.cancelCalibration().then(onContinue) };
+  const keep = { id: 'keep', onSelect: () => void engine.cancelCalibration().then(onKeep) };
   const blinks = { id: 'blinks', onSelect: () => void startCalibration(true) };
   const again = (id: string) => ({ id, onSelect: () => void startCalibration() });
   const fix = engine.error ? [{ id: 'camera', onSelect: () => void engine.cancelCalibration().then(onCamera) }] : [];
@@ -76,11 +78,11 @@ export function Calibration({ engine, onContinue, onSkip, onCamera }: Props) {
     phase === 'settling'
       ? 'Sit comfortably and breathe as usual. Reading your breathing takes about half a minute.'
       : phase === 'prompt_slow_exhale'
-      ? 'Breathe out slowly, breathe in, then breathe out slowly again.'
+      ? 'Breathe out slowly, breathe in, then breathe out slowly again. Slow breaths heard: ' + (cal?.slowBreaths ?? 0) + ' of 2.'
       : phase === 'done'
         ? engine.status?.blinkOnly
           ? 'Ready with blinks only. The highlight will move by itself.'
-          : 'Calibration complete. Your personal baseline is saved on this computer.'
+          : 'Done. Your breathing and blink timings are saved on this computer.'
         : phase === 'failed'
           ? (cal?.failure ?? 'Calibration did not finish. Please try again.')
           : 'Breathe normally and blink normally for 15 seconds.';
@@ -91,7 +93,7 @@ export function Calibration({ engine, onContinue, onSkip, onCamera }: Props) {
     <main className="stagger mx-auto flex min-h-full max-w-5xl flex-col justify-center gap-6 px-6 py-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="kicker">Personal calibration</p>
+          <p className="kicker">Set up for you · about one minute</p>
           <h1 className="mt-2 text-3xl font-bold">Learning your breath and blink</h1>
         </div>
         <ReadinessBadge engine={engine} />

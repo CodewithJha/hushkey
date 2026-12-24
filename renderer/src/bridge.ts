@@ -10,6 +10,8 @@
  * UI falls back to Keyboard + Dwell mode. No signal values are ever simulated.
  */
 
+import type { SignalFrame } from '../../src/engine/types';
+
 export type Readiness = 'uncalibrated' | 'calibrating' | 'ready' | 'low_signal' | 'paused';
 export type QualityBand = 'none' | 'low' | 'fair' | 'good';
 export type SwitchAction = 'NEXT_ITEM' | 'SELECT' | 'BACK' | 'PAUSE' | 'RESUME';
@@ -30,6 +32,8 @@ export interface CalibrationStatus {
   progress: number;
   message: string;
   failure?: string;
+  /** Slow breaths out heard so far in the last step, towards two. */
+  slowBreaths?: number;
 }
 
 export interface SdkStatus {
@@ -109,6 +113,7 @@ export interface HushkeyApi {
 
 export interface CameraCallbacks {
   onPreview?(stream: MediaStream): void;
+  onSignal?(frame: SignalFrame): void;
   onError?(message: string, retryable: boolean): void;
   onValidation?(code: number, hint: string): void;
 }

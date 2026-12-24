@@ -60,6 +60,8 @@ export interface CalibrationStatus {
   message: string;
   profile?: CalibrationProfile;
   failure?: string;
+  /** Slow breaths out heard so far in the last step, towards two. */
+  slowBreaths?: number;
 }
 
 export function median(values: number[]): number {
@@ -74,6 +76,8 @@ export const isCollecting = (phase: CalibrationPhase): boolean =>
   phase === 'settling' || phase === 'rest' || phase === 'prompt_slow_exhale';
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+
+const mean = (list: BreathSegment[]): number => list.reduce((a, s) => a + s.durationMs, 0) / (list.length || 1);
 
 export class Calibration {
   private phase: CalibrationPhase = 'idle';
@@ -221,6 +225,7 @@ export class Calibration {
     const s: CalibrationStatus = { phase: this.phase, progress, message };
     if (this.profile) s.profile = this.profile;
     if (this.failure) s.failure = this.failure;
+    if (this.phase === 'prompt_slow_exhale') s.slowBreaths = Math.min(1, this.slowExhales().exhales.length);
     return s;
   }
 
@@ -236,8 +241,8 @@ export class Calibration {
     return null;
   }
 
-  /** Completes calibration once two slow exhales agree. */
-  private finishPrompt(): boolean {
+  /** The breaths out in the last step that were slow and deep enough to count, against the rest step. */
+  private slowExhales() {
     const amplitude = median(this.restSegments.map((s) => s.amplitude));
     const restHalf = median(this.restSegments.map((s) => s.durationMs));
     const resting = (dir: ExhaleDirection): number => {
@@ -248,10 +253,15 @@ export class Calibration {
       (s) => s.amplitude >= amplitude * 0.6 && s.durationMs >= resting(s.direction) * SLOW_FACTOR,
     );
     // Someone may also breathe in slowly; breathing out is the longer of the two.
-    const mean = (list: BreathSegment[]): number => list.reduce((a, s) => a + s.durationMs, 0) / (list.length || 1);
     const rising = slow.filter((s) => s.direction === 'rising');
     const falling = slow.filter((s) => s.direction === 'falling');
     const exhales = mean(rising) > mean(falling) ? rising : falling;
+    return { exhales, amplitude, restHalf, resting };
+  }
+
+  /** Completes calibration once two slow exhales agree. */
+  private finishPrompt(): boolean {
+    const { exhales, amplitude, restHalf, resting } = this.slowExhales();
     const last = exhales.at(-1);
     const match = exhales
       .slice(0, -1)

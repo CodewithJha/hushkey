@@ -46,8 +46,17 @@ it('one held blink presses one button, on the calibration screen too', async () 
 
   render(<App />);
   await userEvent.setup().click(screen.getByRole('button', { name: /i agree/i }));
-  await screen.findByRole('button', { name: /open the workbench/i });
+  await screen.findByRole('button', { name: /try your gestures/i });
 
+  const press = (action: string) => act(() => emit({ action, source: 'long_blink', at: Date.now() }));
+  blink();
+  expect(screen.getByRole('heading', { name: /try your three gestures/i })).toBeTruthy();
+  expect(screen.queryByText(/you selected/i)).toBeNull();
+
+  blink();
+  expect(screen.getByText(/you selected sun/i)).toBeTruthy();
+  expect(screen.getByText('Eyes closed → Select')).toBeTruthy();
+  for (let i = 0; i < 3; i++) press('NEXT_ITEM');
   blink();
   expect(screen.getByRole('button', { name: 'Reading' })).toBeTruthy();
   expect(screen.queryByRole('heading', { name: /the window at dawn/i })).toBeNull();
@@ -56,7 +65,6 @@ it('one held blink presses one button, on the calibration screen too', async () 
   expect(screen.getByRole('heading', { name: /the window at dawn/i })).toBeTruthy();
 
   // Back to the home screen, on to Call for Help, and send the alert.
-  const press = (action: string) => act(() => emit({ action, source: 'long_blink', at: Date.now() }));
   press('BACK');
   for (let i = 0; i < 3; i++) press('NEXT_ITEM');
   blink();

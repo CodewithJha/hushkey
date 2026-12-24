@@ -26,7 +26,7 @@ function failed(calibrated: boolean) {
 it('switches to blinks only by itself when the first calibration fails', async () => {
   vi.useFakeTimers();
   const engine = failed(false);
-  render(<Calibration engine={engine as unknown as Engine} onContinue={vi.fn()} onSkip={vi.fn()} onCamera={vi.fn()} />);
+  render(<Calibration engine={engine as unknown as Engine} onContinue={vi.fn()} onSkip={vi.fn()} onKeep={vi.fn()} onCamera={vi.fn()} />);
   await act(() => vi.advanceTimersByTimeAsync(19_000));
   expect(engine.startCalibration).not.toHaveBeenCalled();
   await act(() => vi.advanceTimersByTimeAsync(1_500));
@@ -35,10 +35,10 @@ it('switches to blinks only by itself when the first calibration fails', async (
 
 it('keeps the old calibration after a failed recalibration', async () => {
   const engine = failed(true);
-  const onContinue = vi.fn();
-  render(<Calibration engine={engine as unknown as Engine} onContinue={onContinue} onSkip={vi.fn()} onCamera={vi.fn()} />);
+  const onKeep = vi.fn();
+  render(<Calibration engine={engine as unknown as Engine} onContinue={vi.fn()} onSkip={vi.fn()} onKeep={onKeep} onCamera={vi.fn()} />);
   expect(screen.queryByText(/switching to blinks only/i)).toBeNull();
   await act(async () => void fireEvent.click(screen.getByRole('button', { name: /keep my old calibration/i })));
   expect(engine.cancelCalibration).toHaveBeenCalled();
-  expect(onContinue).toHaveBeenCalled();
+  expect(onKeep).toHaveBeenCalled();
 });

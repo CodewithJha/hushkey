@@ -98,6 +98,26 @@ export function playSoundscape(id: SoundscapeId, volume = 0.35): Soundscape {
   };
 }
 
+/** Short soft clicks that confirm a gesture. */
+export function tick(freq: number, times: number): void {
+  try {
+    const ac = audioContext();
+    for (let i = 0; i < times; i++) {
+      const at = ac.currentTime + i * 0.12;
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.18, at);
+      g.gain.exponentialRampToValueAtTime(0.001, at + 0.08);
+      osc.connect(g).connect(ac.destination);
+      osc.start(at);
+      osc.stop(at + 0.09);
+    }
+  } catch {
+    /* No audio device: the notice on screen still shows. */
+  }
+}
+
 let alarmTimer: number | null = null;
 let alarmNodes: OscillatorNode[] = [];
 
