@@ -26,6 +26,8 @@ export interface SignalGateOptions {
   staleAfterMs: number;
   /** Talking samples marked unstable are ignored unless this is false. */
   requireStableTalking: boolean;
+  /** A signal that was good this recently stays usable; its bad samples are still dropped (ms). */
+  dropoutGraceMs: number;
 }
 
 export const DEFAULT_GATE_OPTIONS: SignalGateOptions = {
@@ -33,6 +35,7 @@ export const DEFAULT_GATE_OPTIONS: SignalGateOptions = {
   talkingHoldMs: 800,
   staleAfterMs: 2500,
   requireStableTalking: true,
+  dropoutGraceMs: 500,
 };
 
 export interface GateContext {
@@ -58,6 +61,8 @@ export class SignalGate {
   // Packets often carry only one signal, so each signal keeps its last verdict.
   private breathOk = false;
   private blinkOk = false;
+  private breathGoodAt = Number.NEGATIVE_INFINITY;
+  private blinkGoodAt = Number.NEGATIVE_INFINITY;
   private lastReadiness: Readiness = 'uncalibrated';
   private lastReason: GateReason = 'uncalibrated';
 
@@ -71,6 +76,8 @@ export class SignalGate {
     this.lastConfidence = undefined;
     this.breathOk = false;
     this.blinkOk = false;
+    this.breathGoodAt = Number.NEGATIVE_INFINITY;
+    this.blinkGoodAt = Number.NEGATIVE_INFINITY;
   }
 
   /** Readiness when no new frame has arrived, e.g. on a UI tick. */
@@ -104,8 +111,16 @@ export class SignalGate {
     const stableBlink: DetectionPoint[] = frame.blink.filter((p) => p.stable);
 
     const confidenceOk = confidence === undefined || confidence >= this.opts.minBreathConfidence;
-    if (frame.breathTrace.length > 0) this.breathOk = confidenceOk && stableTrace.length === frame.breathTrace.length;
-    if (frame.blink.length > 0) this.blinkOk = stableBlink.length > 0;
+    // At about 30 packets a second, one bad sample must not cancel a gesture in progress.
+    const recently = (goodAt: number) => frame.receivedAt - goodAt <= this.opts.dropoutGraceMs;
+    if (frame.breathTrace.length > 0) {
+      if (confidenceOk && stableTrace.length === frame.breathTrace.length) this.breathGoodAt = frame.receivedAt;
+      this.breathOk = recently(this.breathGoodAt);
+    }
+    if (frame.blink.length > 0) {
+      if (stableBlink.length > 0) this.blinkGoodAt = frame.receivedAt;
+      this.blinkOk = recently(this.blinkGoodAt);
+    }
     const chestHidden = ctx.validationCode === CHEST_NOT_VISIBLE;
     if (chestHidden) this.breathOk = false;
 

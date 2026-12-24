@@ -31,6 +31,14 @@ describe('signalGate', () => {
     expect(out.reason).toBe('unstable');
   });
 
+  it('rides out a brief dropout but not a lasting one, and never passes bad samples', () => {
+    const g = new SignalGate();
+    const bad = (t: number) => frame(t, { breathTrace: [{ t, value: 1, stable: false }] });
+    g.process(frame(1000, { breathTrace: [{ t: 1000, value: 1, stable: true }] }), ready);
+    expect(g.process(bad(1100), ready)).toMatchObject({ readiness: 'ready', breathUsable: true, breathTrace: [] });
+    expect(g.process(bad(1700), ready)).toMatchObject({ readiness: 'low_signal', breathUsable: false });
+  });
+
   it('reports low_signal when the camera validation is not ok', () => {
     const g = new SignalGate();
     const out = g.process(frame(1000, { breathTrace: breathTrace(900, 100) }), { ...ready, validationCode: 1 });

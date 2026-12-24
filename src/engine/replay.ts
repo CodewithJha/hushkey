@@ -16,6 +16,8 @@ export interface ReplayResult {
   breathUsable: number;
   blinkUsable: number;
   medianConfidence: number | null;
+  /** Share of frames (0..1) per gate reason, to see what held the signal back. */
+  reasons: Record<string, number>;
   /** Length of every eye closure the engine saw, ms. */
   closuresMs: number[];
   suppressed: string[];
@@ -65,6 +67,7 @@ export function replay(inputs: EngineInput[]): ReplayResult {
   const closures = new BlinkTracker();
   const closuresMs: number[] = [];
   const confidences: number[] = [];
+  const reasons: Record<string, number> = {};
   let frames = 0;
   let breathFrames = 0;
   let blinkFrames = 0;
@@ -87,6 +90,7 @@ export function replay(inputs: EngineInput[]): ReplayResult {
     events.push(...out.events);
     frames++;
     if (input.frame.breathConfidence !== undefined) confidences.push(input.frame.breathConfidence);
+    if (out.gated) reasons[out.gated.reason] = (reasons[out.gated.reason] ?? 0) + 1;
     if (out.gated?.breathUsable) breathFrames++;
     if (out.gated?.blinkUsable) blinkFrames++;
     for (const sample of out.gated?.blink ?? []) {
@@ -103,6 +107,7 @@ export function replay(inputs: EngineInput[]): ReplayResult {
     breathUsable: frames > 0 ? breathFrames / frames : 0,
     blinkUsable: frames > 0 ? blinkFrames / frames : 0,
     medianConfidence: confidences.length > 0 ? median(confidences) : null,
+    reasons: Object.fromEntries(Object.entries(reasons).map(([reason, n]) => [reason, n / frames])),
     closuresMs,
     suppressed: log.flatMap((e) => (e.kind === 'suppressed' ? [e.source + ' (' + e.reason + ')'] : [])),
     calibrations: log.flatMap((e) =>

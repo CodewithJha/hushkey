@@ -17,6 +17,7 @@ const list = (items) => (items.length ? items.join(', ') : 'none');
 
 console.log(`${r.seconds.toFixed(1)} s, ${r.frames} frames`);
 console.log(`breath usable ${pct(r.breathUsable)}, blink usable ${pct(r.blinkUsable)}, median breath confidence ${r.medianConfidence ?? 'n/a'}`);
+console.log('gate: ' + list(Object.entries(r.reasons).map(([reason, v]) => reason + ' ' + pct(v))));
 console.log('calibration: ' + list(r.calibrations));
 console.log('eye closures (ms): ' + list(r.closuresMs));
 console.log('held back: ' + list(r.suppressed));
