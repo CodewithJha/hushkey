@@ -151,7 +151,7 @@ npm run test:e2e    # Playwright tests for the app UI and the site
 npm test            # unit and UI tests only
 ```
 
-There are 98 unit and UI tests (Vitest, 22 files) and 30 Playwright tests. CI runs both on every push and pull request to `main`; pushes to `main` also deploy the site to GitHub Pages.
+There are 99 unit and UI tests (Vitest, 22 files) and 30 Playwright tests. CI runs both on every push and pull request to `main`; pushes to `main` also deploy the site to GitHub Pages.
 
 To tune the switch, record the numbers the engine receives (no video, no images) and replay them through the same engine. On Windows, set the variable first (`$env:HUSHKEY_RECORD="recordings/session.jsonl"`).
 

@@ -79,6 +79,15 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 const mean = (list: BreathSegment[]): number => list.reduce((a, s) => a + s.durationMs, 0) / (list.length || 1);
 
+/** The latest slow breath and an earlier one that lasted about as long. */
+function matchingPair(list: BreathSegment[]): [BreathSegment, BreathSegment] | null {
+  const last = list.at(-1);
+  const match = list
+    .slice(0, -1)
+    .find((s) => Math.min(s.durationMs, last!.durationMs) >= Math.max(s.durationMs, last!.durationMs) * AGREE_RATIO);
+  return last && match ? [match, last] : null;
+}
+
 export class Calibration {
   private phase: CalibrationPhase = 'idle';
   private startedAt = 0;
@@ -188,7 +197,7 @@ export class Calibration {
     } else if (this.phase === 'prompt_slow_exhale') {
       if (!this.finishPrompt() && now - this.promptStartedAt >= PROMPT_PHASE_MS) {
         for (const seg of this.segmenter.flush()) this.promptSegments.push(seg);
-        if (!this.finishPrompt()) return this.fail('Two matching slow breaths out were not seen. Please calibrate again.');
+        if (!this.finishPrompt(true)) return this.fail('Two matching slow breaths out were not seen. Please calibrate again.');
       }
     }
     return this.status();
@@ -255,18 +264,17 @@ export class Calibration {
     // Someone may also breathe in slowly; breathing out is the longer of the two.
     const rising = slow.filter((s) => s.direction === 'rising');
     const falling = slow.filter((s) => s.direction === 'falling');
-    const exhales = mean(rising) > mean(falling) ? rising : falling;
-    return { exhales, amplitude, restHalf, resting };
+    const [exhales, others] = mean(rising) > mean(falling) ? [rising, falling] : [falling, rising];
+    return { exhales, others, amplitude, restHalf, resting };
   }
 
   /** Completes calibration once two slow exhales agree. */
-  private finishPrompt(): boolean {
-    const { exhales, amplitude, restHalf, resting } = this.slowExhales();
-    const last = exhales.at(-1);
-    const match = exhales
-      .slice(0, -1)
-      .find((s) => Math.min(s.durationMs, last!.durationMs) >= Math.max(s.durationMs, last!.durationMs) * AGREE_RATIO);
-    if (!last || !match) return false;
+  private finishPrompt(timeUp = false): boolean {
+    const { exhales, others, amplitude, restHalf, resting } = this.slowExhales();
+    // The longer direction is the best guess for "out". If time is up and only the other one repeated, take that.
+    const pair = matchingPair(exhales) ?? (timeUp ? matchingPair(others) : null);
+    if (!pair) return false;
+    const [match, last] = pair;
 
     const cycles: number[] = [];
     for (let i = 1; i < this.restSegments.length; i++) {

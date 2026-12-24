@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Calibration, SETTLE_TIMEOUT_MS, median } from '../src/engine/calibration';
 import { SignalGate } from '../src/engine/signalGate';
 import type { SignalFrame } from '../src/engine/types';
-import { STEP_MS, blinkSamples, breathTrace } from './helpers';
+import { STEP_MS, blinkSamples, breathTrace, gated } from './helpers';
 
 function run(exhaleRising: boolean) {
   let clock = 0;
@@ -96,6 +96,28 @@ describe('calibration', () => {
     const s = cal.blinkOnly();
     expect(s.phase).toBe('done');
     expect(s.profile).toMatchObject({ blinkOnly: true, heldBlinkMs: 600 });
+  });
+
+  // From a real session: the breath in between ran a shade longer than the average of the two breaths out.
+  it('accepts two matching slow breaths out when the breath in between was long too', () => {
+    const cal = new Calibration(() => 0);
+    cal.start();
+    for (const t of [-4000, -500]) cal.push(gated(t, { breathTrace: [{ t, value: 0, stable: true }] }));
+    cal.tick(0);
+    cal.push(gated(15_000 - STEP_MS, { breathTrace: breathTrace(0, 15_000, { inhaleMs: 1500, exhaleMs: 1500 }) }));
+    cal.tick(15_000);
+    let t = 15_000;
+    let from = 0;
+    for (const [to, ms] of [[10, 1500], [0, 4200], [10, 3500], [0, 2600], [10, 1000]] as const) {
+      const points = [];
+      for (let e = 0; e < ms; e += STEP_MS) points.push({ t: t + e, value: from + ((to - from) * e) / ms, stable: true });
+      t += ms;
+      from = to;
+      cal.push(gated(t, { breathTrace: points }));
+    }
+    const s = cal.tick(45_000);
+    expect(s.phase).toBe('done');
+    expect(s.profile!.exhaleDirection).toBe('falling');
   });
 
   it('computes medians', () => {

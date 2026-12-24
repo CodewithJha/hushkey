@@ -64,7 +64,7 @@ Calibration takes about a minute:
 
 1. **Settle, about 30 s**: the person just sits and breathes. SmartSpectra needs about 30 s of video before it vouches for breathing, so Hushkey waits until the signal has been usable for 3 s (fails after 75 s).
 2. **Rest, 15 s**: "Breathe normally and blink normally." Hushkey learns the resting breath cycle, resting exhale duration, breath amplitude and natural blink duration.
-3. **Prompt, up to 30 s**: "Breathe out slowly, breathe in, then breathe out slowly again." It finishes as soon as two slow exhales agree (each at least 1.6 x the resting one, the shorter at least 0.6 x the longer). Their direction tells Hushkey which way the trace moves when this person breathes out (cameras and posture can invert the trace).
+3. **Prompt, up to 30 s**: "Breathe out slowly, breathe in, then breathe out slowly again." It finishes as soon as two slow exhales agree (each at least 1.6 x the resting one, the shorter at least 0.6 x the longer). Their direction tells Hushkey which way the trace moves when this person breathes out (cameras and posture can invert the trace): the longer direction, or, if time runs out and only the other one repeated, that one.
 
 **Blinks only**: if breathing cannot be read, the failed screen offers a profile without breathing, and starts it by itself after 20 s when there is no earlier calibration. The highlight then moves by itself every 3 s, a blink selects, and eyes shut for 2 s goes back.
 
