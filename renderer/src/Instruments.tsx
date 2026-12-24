@@ -86,7 +86,7 @@ export function Instruments({ engine }: Props) {
             ? 'Blinks are not used right now.'
             : hold === 'Select'
               ? 'Open your eyes to select, or keep them shut to go back.'
-              : 'Close until the tick, then open: Select. 2 seconds: Back.'}
+              : 'Close for 1 second, then open: Select. 2 seconds or more: Back.'}
         </p>
       </div>
 

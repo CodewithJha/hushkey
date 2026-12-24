@@ -35,8 +35,8 @@ export function Practice({ engine, onDone }: { engine: Engine; onDone: () => voi
 
   const steps: Array<[SwitchAction, string]> = [
     ['NEXT_ITEM', autoScan ? 'The highlight moves by itself' : 'Breathe out slowly to move to the next tile'],
-    ['SELECT', 'Close your eyes until the tick, then open, to select'],
-    ['BACK', 'Keep your eyes shut until two ticks, to go back'],
+    ['SELECT', 'Close your eyes for about 1 second, then open, to select'],
+    ['BACK', 'Keep your eyes shut for 3 seconds, to go back'],
   ];
 
   return (

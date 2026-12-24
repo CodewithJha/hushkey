@@ -53,8 +53,8 @@ export function ConsentGate({ engine, onDone }: Props) {
       <ol className="grid gap-3 sm:grid-cols-3" aria-label="The three gestures">
         {[
           ['Breathe out slowly', 'Next', 'The highlight moves on.'],
-          ['Close your eyes, then open', 'Select', 'Wait for one tick, about a second.'],
-          ['Keep your eyes shut', 'Back', 'Wait for two ticks, about 2 seconds.'],
+          ['Close your eyes, count one, open', 'Select', 'About a second.'],
+          ['Keep your eyes shut, count three', 'Back', '2 seconds or more.'],
         ].map(([how, what, when]) => (
           <li key={what} className="border-line bg-surface rounded-xl border p-4">
             <p className="text-2xl font-bold tracking-tight">{what}</p>

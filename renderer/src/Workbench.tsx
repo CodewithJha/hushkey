@@ -333,9 +333,9 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
                   {engine.pausedByCaregiver
                     ? 'Paused by caregiver. Keyboard, mouse, breath and blink wait until resume.'
                     : engine.autoScan
-                      ? 'The highlight moves by itself. Close your eyes until the tick to select it.'
+                      ? 'The highlight moves by itself. Close your eyes for about a second to select it.'
                       : engine.usingCamera
-                        ? 'Breathe out slowly to move the highlight. Close your eyes until the tick to select it.'
+                        ? 'Breathe out slowly to move the highlight. Close your eyes for about a second to select it.'
                         : 'Move with Tab or the arrows and press Enter, or hold the pointer still on a tile.'}
                 </p>
               </header>

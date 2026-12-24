@@ -13,8 +13,8 @@ A hands-free switch for people who cannot use their hands. An ordinary webcam, r
 | Do this | Hushkey does this |
 | --- | --- |
 | **Breathe out slowly** | **Next:** the highlight moves to the next item |
-| **Close your eyes until the tick, then open** (or blink twice) | **Select:** the highlighted item |
-| **Keep your eyes shut for about 2 seconds** (two ticks) | **Back** |
+| **Close your eyes for about a second, then open** (or blink twice) | **Select:** the highlighted item |
+| **Keep your eyes shut for 2 seconds or more** | **Back** |
 
 With that you can read, speak a phrase out loud, play calming sounds, or call a caregiver. No wearable, no special hardware.
 
@@ -56,7 +56,8 @@ The SDK starts in [`smartspectra.ts`](src/renderer/smartspectra.ts) (renderer) a
 ## Built to be relied on
 
 - **It learns you.** Calibration measures your own breathing and blink, so thresholds are not fixed values.
-- **You can see why.** A live breathing wave, eye openness and signal quality from the SDK stay on screen, with a tick at each gesture threshold.
+- **You can see why.** A live breathing wave, eye openness and signal quality from the SDK stay on screen.
+- **Sound is optional.** Every action shows on screen. Short ticks also mark the eye-closure thresholds for people who can hear them.
 - **Weak signal is not a dead end.** If breathing cannot be read for 5 seconds, the highlight moves by itself and blinks still work. If first-time calibration fails, Hushkey switches to blinks only after 20 seconds.
 - **Accidents are guarded.** Natural blinks and normal breathing are ignored, talking holds gestures, and each gesture has a 1.2 s cooldown.
 - **A help call stays on.** Only a caregiver can end it, and the window cannot be closed while it rings.
