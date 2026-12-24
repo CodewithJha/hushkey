@@ -4,7 +4,7 @@ import { SignalGate } from '../src/engine/signalGate';
 import type { SignalFrame } from '../src/engine/types';
 import { STEP_MS, blinkSamples, breathTrace, gated } from './helpers';
 
-function run(exhaleRising: boolean) {
+function run(exhaleRising: boolean, blinkMs = 150) {
   let clock = 0;
   const cal = new Calibration(() => clock);
   const gate = new SignalGate();
@@ -22,7 +22,7 @@ function run(exhaleRising: boolean) {
 
   // Rest: 15 s of normal breathing (1.5 s in, 2.5 s out) with natural blinks.
   const rest = breathTrace(0, 15_000, { exhaleRising, noise: 0.15 });
-  const blinks = [...blinkSamples(3000, 150), ...blinkSamples(8000, 170), ...blinkSamples(12_000, 130)];
+  const blinks = [...blinkSamples(3000, blinkMs), ...blinkSamples(8000, blinkMs + 20), ...blinkSamples(12_000, blinkMs - 20)];
   for (let i = 0; i < rest.length; i += 3) {
     const chunk = rest.slice(i, i + 3);
     const t = chunk.at(-1)!.t;
@@ -72,6 +72,12 @@ describe('calibration', () => {
     expect(p.naturalBlinkMs).toBeGreaterThanOrEqual(100);
     expect(p.naturalBlinkMs).toBeLessThanOrEqual(220);
     expect(p.heldBlinkMs).toBeGreaterThanOrEqual(600);
+  });
+
+  it('asks for a held blink of 2.5 natural blinks', () => {
+    const p = run(false, 300).profile!;
+    expect(p.naturalBlinkMs).toBeGreaterThan(250);
+    expect(p.heldBlinkMs).toBe(Math.round(p.naturalBlinkMs * 2.5));
   });
 
   it('learns the opposite exhale direction when the trace rises while breathing out', () => {

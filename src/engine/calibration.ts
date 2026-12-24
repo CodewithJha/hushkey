@@ -318,7 +318,8 @@ export class Calibration {
       createdAt: this.clock(),
       ...breath,
       naturalBlinkMs: Math.round(naturalBlinkMs),
-      heldBlinkMs: Math.round(Math.max(600, naturalBlinkMs * 3)),
+      // 2.5x: 3x missed deliberate closures of about 0.8 s; natural blinks in live sessions stayed under 0.6 s.
+      heldBlinkMs: Math.round(Math.max(600, naturalBlinkMs * 2.5)),
       blinkSamples: natural.length,
     };
     this.completed = this.profile;

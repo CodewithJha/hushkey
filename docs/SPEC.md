@@ -18,7 +18,7 @@ Assumptions we design for: the person can breathe deliberately and blink deliber
 | Input | Meaning | Default rule |
 | --- | --- | --- |
 | Deliberate slow breath out | **Next item** | Exhale in the calibrated "out" direction lasting at least `deliberateExhaleMs` (at least 1.5x the person's resting exhale) with at least 60% of resting amplitude |
-| Held blink | **Select** | Eyes closed for at least `heldBlinkMs` (at least 600 ms, or 3x the person's natural blink), then opened |
+| Held blink | **Select** | Eyes closed for at least `heldBlinkMs` (at least 600 ms, or 2.5x the person's natural blink), then opened |
 | Long blink | **Back** | Eyes closed for 2 s (or `heldBlinkMs` + 1 s if that is longer); fires while still closed |
 | Double blink | **Select** | Two short blinks whose starts are within 700 ms |
 | Single natural blink | Nothing | Ignored on purpose |
@@ -71,7 +71,7 @@ Calibration takes about a minute:
 Derived thresholds:
 
 - `deliberateExhaleMs = max(1.5 x resting exhale, min(0.8 x shorter slow exhale, 3 x resting exhale))`
-- `heldBlinkMs = max(600 ms, 3 x natural blink)`
+- `heldBlinkMs = max(600 ms, 2.5 x natural blink)`
 
 If fewer than three clear breath segments are seen in the rest phase, or two matching slow exhales are not seen, calibration fails with a plain-language reason and can be retried. Cancel stops calibration in the engine (`hushkey:cancel-calibrate`) and restores the previous profile when one exists. The profile stores derived thresholds only, locally.
 
