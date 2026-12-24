@@ -18,7 +18,8 @@ Assumptions we design for: the person can breathe deliberately and blink deliber
 | Input | Meaning | Default rule |
 | --- | --- | --- |
 | Deliberate slow breath out | **Next item** | Exhale in the calibrated "out" direction lasting at least `deliberateExhaleMs` (at least 1.6x the person's resting exhale) with at least 60% of resting amplitude |
-| Held blink | **Select** | Eyes closed for at least `heldBlinkMs` (at least 600 ms, or 3x the person's natural blink) |
+| Held blink | **Select** | Eyes closed for at least `heldBlinkMs` (at least 600 ms, or 3x the person's natural blink), then opened |
+| Long blink | **Back** | Eyes closed for 2 s (or `heldBlinkMs` + 1 s if that is longer); fires while still closed |
 | Double blink | **Select** | Two short blinks whose starts are within 700 ms |
 | Single natural blink | Nothing | Ignored on purpose |
 | Normal breathing | Nothing | Ignored on purpose |
@@ -95,7 +96,7 @@ When SmartSpectra detects talking (stable detections), breath and blink gestures
 
 - After any emitted action, gesture actions are blocked for 1,200 ms.
 - A slow exhale fires once per exhale.
-- A held blink fires once per closure.
+- A closure fires at most once: Select when the eyes open, or Back if they stay shut.
 - Repeated dwell or keyboard fallback input within 300 ms is ignored. The caregiver override is never blocked.
 
 ## 10. Fallbacks

@@ -21,6 +21,8 @@ export function Instruments({ engine }: Props) {
   const exhale = camera && g ? g.exhaleProgress : 0;
   const blink = camera && g ? g.blinkProgress : 0;
   const pending = camera && g?.pendingDouble === true;
+  // Past the select point the eyes decide: open now to select, stay shut to go back.
+  const hold = !camera || !g || g.blinkHeldMs < g.blinkTargetMs ? null : g.blinkHeldMs < g.backTargetMs ? 'Select' : 'Back';
 
   return (
     <section className="instruments" aria-label="Switch instruments">
@@ -45,7 +47,7 @@ export function Instruments({ engine }: Props) {
       <div className="instrument">
         <div className="instrument-head">
           <span>Blink hold</span>
-          <span className="instrument-value">{pending ? 'Double blink' : camera ? Math.round(blink * 100) + '%' : '—'}</span>
+          <span className="instrument-value">{hold ?? (pending ? 'Double blink' : camera ? Math.round(blink * 100) + '%' : '—')}</span>
         </div>
         <div
           className={'ribbon ribbon-blink' + (blink >= 1 ? ' ribbon-fire' : '') + (pending ? ' ribbon-pending' : '')}
@@ -57,7 +59,13 @@ export function Instruments({ engine }: Props) {
         >
           <span className="ribbon-fill" style={{ width: (pending ? 0.55 : blink) * 100 + '%' }} />
         </div>
-        <p className="instrument-note">{gated ? 'Blink input is gated.' : 'Hold to select. Two short blinks also select.'}</p>
+        <p className="instrument-note">
+          {gated
+            ? 'Blink input is gated.'
+            : hold === 'Select'
+              ? 'Open your eyes to select, or keep them shut to go back.'
+              : 'Hold and open to select. Hold 2 seconds to go back.'}
+        </p>
       </div>
 
       <div className="instrument">

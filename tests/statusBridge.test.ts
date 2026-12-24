@@ -21,6 +21,7 @@ const status = {
     blinkHeldMs: 0,
     blinkTargetMs: 600,
     blinkProgress: 0,
+    backTargetMs: 2000,
     pendingDouble: false,
   },
 } as EngineStatus;

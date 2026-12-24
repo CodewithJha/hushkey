@@ -79,6 +79,7 @@ export type SwitchAction = 'NEXT_ITEM' | 'SELECT' | 'BACK' | 'PAUSE' | 'RESUME';
 export type ActionSource =
   | 'slow_exhale'
   | 'held_blink'
+  | 'long_blink'
   | 'double_blink'
   | 'dwell'
   | 'keyboard'

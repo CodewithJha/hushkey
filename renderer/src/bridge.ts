@@ -13,7 +13,7 @@
 export type Readiness = 'uncalibrated' | 'calibrating' | 'ready' | 'low_signal' | 'paused';
 export type QualityBand = 'none' | 'low' | 'fair' | 'good';
 export type SwitchAction = 'NEXT_ITEM' | 'SELECT' | 'BACK' | 'PAUSE' | 'RESUME';
-export type ActionSource = 'slow_exhale' | 'held_blink' | 'double_blink' | 'dwell' | 'keyboard' | 'caregiver';
+export type ActionSource = 'slow_exhale' | 'held_blink' | 'long_blink' | 'double_blink' | 'dwell' | 'keyboard' | 'caregiver';
 export type Mode = 'reading' | 'phrases' | 'media' | 'help';
 export type FallbackKind = 'dwell' | 'keyboard' | 'caregiver';
 
@@ -46,6 +46,7 @@ export interface LiveGesture {
   blinkHeldMs: number;
   blinkTargetMs: number;
   blinkProgress: number;
+  backTargetMs: number;
   pendingDouble: boolean;
 }
 

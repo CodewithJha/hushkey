@@ -32,6 +32,10 @@ function run(spans: [number, number][], { breath = false, lag = 0 } = {}) {
 }
 
 describe('held blink from eye openness', () => {
+  it('goes back, and selects nothing, when the eyes stay shut', () => {
+    expect(run([[OPEN, 2000], [SHUT, 4000], [OPEN, 1000]])).toEqual(['long_blink']);
+  });
+
   it('selects when the eyes stay shut, though the SDK flag has already cleared', () => {
     expect(run([[OPEN, 2000], [SHUT, 900], [OPEN, 1000]])).toEqual(['held_blink']);
   });

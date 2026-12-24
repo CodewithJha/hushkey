@@ -95,7 +95,8 @@ sequenceDiagram
 - Gestures are evaluated only when readiness is `ready` and the person is not talking. Any gap resets half-finished gestures.
 - Slow exhale: the current breath segment moves in the calibrated exhale direction, lasts at least `deliberateExhaleMs`, and has at least 60% of resting amplitude. It fires once per segment.
 - Eyes shut (`src/engine/eyeClosure.ts`): openness (lid gap / eye width, from face landmarks) below 70% of the upper quartile of the last 10 s; open again above 80%.
-- Held blink: eyes closed for at least `max(600 ms, heldBlinkMs)`. Fires while still closed, or when the eyes reopen if no samples arrived in between.
+- Held blink: eyes closed for at least `max(600 ms, heldBlinkMs)`. Selects when the eyes open.
+- Long blink: eyes closed for at least `max(2 s, held threshold + 1 s)`. Emits BACK while still closed; reopening then does nothing. Resting with eyes shut therefore never selects.
 - Double blink: two blinks shorter than the held threshold whose starts are within 700 ms.
 - Cooldown: 1,200 ms after any action.
 - Fallbacks: dwell and keyboard are debounced at 300 ms and blocked while paused; caregiver override is never blocked.

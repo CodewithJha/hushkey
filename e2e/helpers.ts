@@ -104,6 +104,7 @@ export async function installDesktopBridge(page: Page, options: DesktopMockOptio
       blinkHeldMs: Math.round((cfg.blinkProgress ?? 0) * 600),
       blinkTargetMs: 600,
       blinkProgress: cfg.blinkProgress ?? 0,
+      backTargetMs: 2000,
       pendingDouble: cfg.pendingDouble === true,
     };
 

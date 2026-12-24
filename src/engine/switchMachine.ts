@@ -2,14 +2,15 @@
  * Deterministic switch-control state machine.
  *
  *   deliberate slow exhale                  -> NEXT_ITEM
- *   held blink (>= heldBlinkMs, >= 600 ms)  -> SELECT
+ *   held blink (>= heldBlinkMs, >= 600 ms)  -> SELECT, when the eyes open
+ *   eyes shut for 2 s or more               -> BACK, while still shut
  *   double blink (two short blinks within
  *     the double-blink window, 700 ms)      -> SELECT
  *   dwell / keyboard / caregiver fallbacks  -> NEXT_ITEM, SELECT, BACK, PAUSE, RESUME
  *
  * Debounce: after any emitted action a cooldown blocks further gesture
- * actions. A double blink is only decided once the window closes, so the
- * second blink of a double never also counts as a held blink.
+ * actions. A held blink selects on release so that a longer closure can mean
+ * Back, and so that resting with eyes shut never selects anything.
  */
 import type { ActionSource, GatedFrame, SwitchAction, SwitchEvent } from './types';
 import type { CalibrationProfile } from './calibration';
@@ -18,6 +19,7 @@ import { BlinkTracker } from './blinkTracker';
 
 export const DOUBLE_BLINK_WINDOW_MS = 700;
 export const MIN_HELD_BLINK_MS = 600;
+export const BACK_BLINK_MS = 2000;
 /** Blinks shorter than this are treated as noise. */
 export const MIN_BLINK_MS = 40;
 
@@ -57,6 +59,8 @@ export interface LiveGesture {
   blinkTargetMs: number;
   /** 0..1 progress of the current eye closure toward a held-blink SELECT. */
   blinkProgress: number;
+  /** Eyes shut this long means Back. */
+  backTargetMs: number;
   pendingDouble: boolean;
 }
 
@@ -67,6 +71,7 @@ const IDLE_GESTURE: LiveGesture = {
   blinkHeldMs: 0,
   blinkTargetMs: MIN_HELD_BLINK_MS,
   blinkProgress: 0,
+  backTargetMs: BACK_BLINK_MS,
   pendingDouble: false,
 };
 
@@ -79,7 +84,7 @@ export class SwitchMachine {
   private lastFallbackAt = Number.NEGATIVE_INFINITY;
   /** Start time of a short blink waiting to see if a second one follows. */
   private pendingBlinkAt: number | null = null;
-  private heldFiredForClosure = false;
+  private backFiredForClosure = false;
   private exhaleFiredForSegment: number | null = null;
   private lastGated: GatedFrame | null = null;
   readonly suppressed: SuppressedEvent[] = [];
@@ -101,7 +106,7 @@ export class SwitchMachine {
 
   /** Current exhale and blink-hold progress, derived from timings only. */
   live(now: number): LiveGesture {
-    if (!this.profile) return { ...IDLE_GESTURE, blinkTargetMs: this.heldThreshold() };
+    if (!this.profile) return { ...IDLE_GESTURE, blinkTargetMs: this.heldThreshold(), backTargetMs: this.backThreshold() };
     const cur = this.segmenter.current();
     const exhaling = !!(cur && cur.direction === this.profile.exhaleDirection);
     const target = this.profile.deliberateExhaleMs;
@@ -116,6 +121,7 @@ export class SwitchMachine {
       blinkHeldMs: held,
       blinkTargetMs: blinkTarget,
       blinkProgress: blinkTarget > 0 ? Math.min(1, held / blinkTarget) : 0,
+      backTargetMs: this.backThreshold(),
       pendingDouble: this.pendingBlinkAt !== null,
     };
   }
@@ -132,7 +138,7 @@ export class SwitchMachine {
       this.segmenter = new BreathSegmenter();
       this.blinks.reset();
       this.pendingBlinkAt = null;
-      this.heldFiredForClosure = false;
+      this.backFiredForClosure = false;
       return events;
     }
 
@@ -141,7 +147,7 @@ export class SwitchMachine {
     if (!frame.blinkUsable) {
       this.blinks.reset();
       this.pendingBlinkAt = null;
-      this.heldFiredForClosure = false;
+      this.backFiredForClosure = false;
     }
 
     if (frame.breathUsable && this.profile) {
@@ -166,7 +172,7 @@ export class SwitchMachine {
       for (const b of frame.blink) {
         const wasClosed = this.blinks.closed;
         const done = this.blinks.push(b);
-        if (!wasClosed && this.blinks.closed) this.heldFiredForClosure = false;
+        if (!wasClosed && this.blinks.closed) this.backFiredForClosure = false;
         if (done) this.onBlinkEnd(events, done.startT, done.durationMs, done.endT);
       }
     }
@@ -174,12 +180,12 @@ export class SwitchMachine {
     // Blink timing uses the samples' own clock: arrival time can lag behind it.
     const sampleT = frame.blink.at(-1)?.t;
     if (sampleT !== undefined) {
-      // Held blink fires while the eyes are still closed.
+      // Back fires while the eyes are still shut, so the person knows when to open them.
       const held = this.blinks.heldFor(sampleT);
-      if (held !== null && !this.heldFiredForClosure && held >= this.heldThreshold()) {
-        this.heldFiredForClosure = true;
+      if (held !== null && !this.backFiredForClosure && held >= this.backThreshold()) {
+        this.backFiredForClosure = true;
         this.pendingBlinkAt = null;
-        this.emitGesture(events, 'SELECT', 'held_blink', sampleT);
+        this.emitGesture(events, 'BACK', 'long_blink', sampleT);
       }
       this.resolvePendingDouble(events, sampleT);
     }
@@ -217,14 +223,23 @@ export class SwitchMachine {
     return Math.max(MIN_HELD_BLINK_MS, this.profile?.heldBlinkMs ?? MIN_HELD_BLINK_MS);
   }
 
+  private backThreshold(): number {
+    return Math.max(BACK_BLINK_MS, this.heldThreshold() + 1000);
+  }
+
   private onBlinkEnd(events: SwitchEvent[], startT: number, durationMs: number, endT: number): void {
-    if (this.heldFiredForClosure) {
-      // A held blink already selected while the eyes were closed.
-      this.heldFiredForClosure = false;
+    if (this.backFiredForClosure) {
+      this.backFiredForClosure = false;
+      return;
+    }
+    if (durationMs >= this.backThreshold()) {
+      // Eyes reopened after a long closure without intermediate samples.
+      this.pendingBlinkAt = null;
+      this.emitGesture(events, 'BACK', 'long_blink', endT);
       return;
     }
     if (durationMs >= this.heldThreshold()) {
-      // Eyes reopened after a long closure without intermediate samples.
+      this.pendingBlinkAt = null;
       this.emitGesture(events, 'SELECT', 'held_blink', endT);
       return;
     }

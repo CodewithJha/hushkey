@@ -316,7 +316,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
               {engine.pausedByCaregiver
                 ? 'Paused by caregiver. Keyboard, dwell, click, breath and blink wait until resume.'
                 : engine.usingCamera
-                  ? 'Slow breath out: next item. Held or double blink: select. The ribbons above show progress toward those actions.'
+                  ? 'Slow breath out: next item. Held or double blink: select. Eyes shut for 2 seconds: back. The ribbons above show progress.'
                   : 'No live signal is shown because no camera is running. Tab, arrows, Enter, Space and dwell still work.'}
             </p>
           </section>
@@ -508,7 +508,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
           Select: held blink, dwell <kbd className="kbd">Enter</kbd> <kbd className="kbd">Space</kbd>
         </span>
         <span>
-          Back: <kbd className="kbd">Esc</kbd>
+          Back: eyes shut 2 s <kbd className="kbd">Esc</kbd>
         </span>
       </footer>
 

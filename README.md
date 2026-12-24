@@ -37,7 +37,7 @@ flowchart LR
     GATE --> CAL["Personal Calibration<br/>15 s rest + one slow breath out<br/>cancel restores the previous profile"]
     CAL --> SM["Switch State Machine<br/>slow exhale, held blink, double blink"]
     GATE --> SM
-    SM --> WB["Calm Workbench<br/>Next (slow exhale), Select (held or double blink)<br/>instruments, four workspaces, session-log export"]
+    SM --> WB["Calm Workbench<br/>Next (slow exhale), Select (held or double blink), Back (long blink)<br/>instruments, four workspaces, session-log export"]
     FB["Fallbacks<br/>dwell, keyboard, caregiver<br/>Next, Select, Back, Pause, Resume"] --> WB
     GATE -. "low signal: breath and blink gestures pause" .-> FB
 ```
@@ -61,7 +61,7 @@ stateDiagram-v2
     PromptSlowExhale --> Uncalibrated : not seen clearly, calibrate again
     Calibrating --> Uncalibrated : cancelled
 
-    Ready --> Ready : slow exhale -> Next<br/>held blink or double blink -> Select
+    Ready --> Ready : slow exhale -> Next<br/>held blink or double blink -> Select<br/>eyes shut 2 s -> Back
     Ready --> LowSignal : no usable breath or blink, stale, camera not ready, or talking
     LowSignal --> Ready : signal recovers
     Ready --> Paused : Pause
@@ -79,8 +79,8 @@ The readiness states shown in the app match the engine: `uncalibrated`, `calibra
 
 | Area | What Hushkey does |
 | --- | --- |
-| Hands-free switch | A deliberate slow breath out moves to the next item. A held blink (at least 600 ms, or longer if the person's natural blinks are long) or a double blink (two short blinks within 700 ms) selects the current item. |
-| Switch actions | Gestures emit `NEXT_ITEM` and `SELECT`. `BACK`, `PAUSE` and `RESUME`, plus `NEXT_ITEM` and `SELECT`, are also available through dwell, keyboard and caregiver fallbacks. A 1.2 s cooldown after each gesture action blocks accidental repeats. |
+| Hands-free switch | A deliberate slow breath out moves to the next item. A held blink (at least 600 ms, or longer if the person's natural blinks are long) selects when the eyes open, and so does a double blink (two short blinks within 700 ms). Keeping the eyes shut for 2 s goes back. |
+| Switch actions | Gestures emit `NEXT_ITEM`, `SELECT` and `BACK`. Those three, plus `PAUSE` and `RESUME`, are also available through dwell, keyboard and caregiver fallbacks. A 1.2 s cooldown after each gesture action blocks accidental repeats. |
 | Live instruments | The workbench shows an exhale-cadence ribbon, a blink-hold meter, and a signal-quality gauge. Values come from derived timings and quality bands, never from raw traces. |
 | Personal calibration | Learns resting breath timing, breath amplitude, exhale direction and natural blink length for each person. Cancel stops calibration in the engine (`hushkey:cancel-calibrate`) and restores the previous profile when one exists. |
 | Honest readiness | Always shows whether the switch is uncalibrated, calibrating, ready, low signal, or paused, and why. |
