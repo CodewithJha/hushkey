@@ -23,6 +23,7 @@ export const IPC = {
   exportLog: 'hushkey:export-log',
   setHelp: 'hushkey:set-help',
   setPhoneAlert: 'hushkey:set-phone-alert',
+  setApiKey: 'hushkey:set-api-key',
   // send (renderer -> main, no reply)
   frames: 'hushkey:frames',
   validation: 'hushkey:validation',
@@ -77,6 +78,8 @@ export interface HushkeyApi {
   setMode(mode: Mode): Promise<Result<EngineStatus>>;
   exportLog(format: ExportFormat): Promise<Result<{ path: string } | null>>;
   setHelp(active: boolean): Promise<void>;
+  /** Saves the person's Presage key on this computer, for builds that ship without one. */
+  setApiKey(key: string): Promise<Result<EngineStatus>>;
   /** Serves the caregiver phone page on the local network; resolves to its URL. */
   setPhoneAlert(enabled: boolean): Promise<Result<string | null>>;
   /** Normalised SmartSpectra frames from the renderer adapter. */

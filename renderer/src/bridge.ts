@@ -96,6 +96,8 @@ export interface HushkeyApi {
   setMode(mode: Mode): Promise<Result<EngineStatus>>;
   exportLog(format: 'json' | 'markdown'): Promise<Result<{ path: string } | null>>;
   setHelp(active: boolean): Promise<void>;
+  /** Saves the person's Presage key on this computer, for builds that ship without one. */
+  setApiKey(key: string): Promise<Result<EngineStatus>>;
   setPhoneAlert(enabled: boolean): Promise<Result<string | null>>;
   reportFrames(frames: unknown[]): void;
   reportValidation(code: number): void;

@@ -71,3 +71,18 @@ it('pausing and resuming sends each once, not in a loop', async () => {
   await act(() => new Promise((r) => setTimeout(r, 50)));
   expect(sent).toEqual(['PAUSE', 'RESUME']);
 });
+
+it('asks for a key when the build ships without one, and saves it', async () => {
+  desktopBridge();
+  const saved: string[] = [];
+  const bridge = (window as unknown as { hushkey: Record<string, unknown> }).hushkey;
+  const status = (keyConfigured: boolean) => ({ sdk: { keyConfigured }, calibration: { phase: 'idle' } });
+  bridge.getState = async () => ({ status: status(false) });
+  bridge.setApiKey = async (key: string) => (saved.push(key), { ok: true, value: status(true) });
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(await screen.findByLabelText(/presage api key/i), 'test-key-123456');
+  await user.click(screen.getByRole('button', { name: 'Save key' }));
+  expect(saved).toEqual(['test-key-123456']);
+  expect(screen.queryByLabelText(/presage api key/i)).toBeNull();
+});

@@ -74,7 +74,7 @@ export class HushkeyCamera {
     const consent = await api.getConsent();
     if (!consent.granted) return 'Camera consent has not been given.';
     const config = await api.getSdkConfig();
-    if (!config) return 'No Presage API key configured (set PRESAGE_API_KEY).';
+    if (!config) return 'No Presage API key yet. Add it on the first screen, or use keyboard / dwell.';
     const state = await api.getState();
     if (!state.sdk.loaded) return state.sdk.error ?? 'SmartSpectra SDK not loaded.';
     if (!(await api.requestCamera())) return 'Camera access is off in system settings.';

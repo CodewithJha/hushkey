@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useSwitchNav } from './useSwitchNav';
 import type { Engine } from './useEngine';
 import { Logo } from './icons';
@@ -9,6 +10,8 @@ interface Props {
 
 export function ConsentGate({ engine, onDone }: Props) {
   const desktop = engine.mode === 'desktop';
+  const needsKey = desktop && engine.status?.sdk?.keyConfigured === false;
+  const keyInput = useRef<HTMLInputElement>(null);
   const choices = [
     ...(desktop
       ? [
@@ -26,6 +29,7 @@ export function ConsentGate({ engine, onDone }: Props) {
         engine.useFallback();
         onDone('fallback');
       } },
+    ...(needsKey ? [{ id: 'key', onSelect: () => keyInput.current?.focus() }] : []),
   ];
   const nav = useSwitchNav({ items: choices });
 
@@ -97,6 +101,34 @@ export function ConsentGate({ engine, onDone }: Props) {
           {desktop ? 'Use keyboard / dwell instead' : 'Continue with keyboard / dwell'}
         </button>
       </div>
+
+      {needsKey && (
+        <form
+          className="border-line bg-surface flex flex-wrap items-center gap-3 rounded-xl border p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void engine.saveApiKey(keyInput.current?.value ?? '');
+          }}
+        >
+          <label htmlFor="api-key" className="w-full text-sm">
+            The camera switch needs a free Presage API key from physiology.presagetech.com. Paste it once; it is saved
+            on this computer only.
+          </label>
+          <input
+            id="api-key"
+            ref={keyInput}
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            {...nav.itemProps('key')}
+            className={'border-line-strong bg-bg min-h-10 flex-1 rounded-lg border px-3 ' + (nav.isFocused('key') ? 'outline-fg outline-2 outline-offset-2 outline-solid' : '')}
+          />
+          <button type="submit" className="btn min-h-10 px-4">
+            Save key
+          </button>
+        </form>
+      )}
+
       <p className="text-muted text-center text-xs">
         Move between choices with Tab or the arrow keys, select with Enter, Space, or by holding the pointer still.
         {desktop ? ' You can withdraw camera consent at any time from the workbench.' : ''}

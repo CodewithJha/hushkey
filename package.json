@@ -16,6 +16,8 @@
     "build:site": "npm --prefix site ci --no-audit --no-fund && npm --prefix site run build",
     "build": "npm run build:core && npm run build:renderer && npm run build:site",
     "start": "npm run build && electron .",
+    "dist:mac": "npm run build:core && npm run build:renderer && electron-builder --mac --publish never",
+    "dist:win": "npm run build:core && npm run build:renderer && electron-builder --win --publish never",
     "typecheck": "npm run install:ui && tsc -p tsconfig.json --noEmit && npm --prefix renderer run typecheck && npm --prefix site run typecheck",
     "lint": "eslint .",
     "replay": "node scripts/replay.mjs",
@@ -36,6 +38,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "electron": "43.2.0",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.0.0",
     "globals": "^17.0.0",
@@ -45,5 +48,55 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
     "vitest": "^5.1.0"
+  },
+  "productName": "Hushkey",
+  "build": {
+    "appId": "io.github.codewithjha.hushkey",
+    "files": [
+      "dist/**",
+      "!dist/**/*.map",
+      "!node_modules/@smartspectra/node-sdk-*/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": "arm64"
+        },
+        {
+          "target": "zip",
+          "arch": "arm64"
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSCameraUsageDescription": "Hushkey reads slow breaths and held blinks from the camera. Frames are processed on this computer and never saved."
+      },
+      "extraResources": [
+        {
+          "from": "node_modules/@smartspectra/node-sdk-darwin-arm64/",
+          "to": "smartspectra/"
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": "x64"
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "node_modules/@smartspectra/node-sdk-win32-x64/",
+          "to": "smartspectra/"
+        }
+      ]
+    }
   }
 }

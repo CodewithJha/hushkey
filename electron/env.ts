@@ -2,8 +2,8 @@
  * Loads PRESAGE_API_KEY (and other settings) from a local .env file at startup.
  *
  * Looked up, in order: the current working directory, the app root (the folder
- * holding package.json, two levels above dist/electron) and, when packaged,
- * the folder containing the executable. Existing environment variables always
+ * holding package.json, two levels above dist/electron), the folder containing
+ * the executable and the app's data folder. Existing environment variables always
  * win, and when PRESAGE_API_KEY is already set no file is read at all.
  * The key is never logged.
  */
@@ -14,6 +14,8 @@ export interface LoadEnvOptions {
   cwd?: string;
   appRoot?: string;
   execDir?: string;
+  /** The app's data folder, where a key entered in the app is saved. */
+  userDir?: string;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -61,6 +63,7 @@ export function loadDotEnv(options: LoadEnvOptions = {}): LoadEnvResult {
 
   const dirs = [options.cwd ?? process.cwd(), options.appRoot ?? path.resolve(__dirname, '..', '..')];
   if (options.execDir) dirs.push(options.execDir);
+  if (options.userDir) dirs.push(options.userDir);
   const seen = new Set<string>();
   for (const dir of dirs) {
     const file = path.resolve(dir, '.env');

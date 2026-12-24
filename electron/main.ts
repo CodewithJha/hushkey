@@ -23,7 +23,7 @@ import { initSmartSpectra, shutdownSmartSpectra } from './sdkBridge';
 import { startStatusBridge } from './statusBridge';
 
 // Read .env at startup, before anything uses process.env.PRESAGE_API_KEY.
-loadDotEnv({ execDir: path.dirname(process.execPath) });
+loadDotEnv({ execDir: path.dirname(process.execPath), userDir: app.getPath('userData') });
 
 const controller = new HushkeyController();
 
@@ -91,6 +91,18 @@ function registerIpc(): void {
     controller.logger.record({ kind: 'consent', at: Date.now(), granted: consent.granted });
     if (!consent.granted) publish({ status: controller.stop(), events: [] });
     return consent;
+  });
+
+  ipcMain.handle(IPC.setApiKey, async (_e, input: unknown) => {
+    const key = typeof input === 'string' ? input.trim() : '';
+    // No whitespace, so it cannot add lines to the file.
+    if (!/^\S{8,512}$/.test(key)) return { ok: false, error: 'That does not look like a Presage API key.' };
+    await writeFile(path.join(app.getPath('userData'), '.env'), 'PRESAGE_API_KEY=' + key + '\n', { mode: 0o600 });
+    process.env.PRESAGE_API_KEY = key;
+    controller.setSdkStatus({ ...controller.status().sdk, keyConfigured: true });
+    const status = controller.status();
+    send(IPC.status, status);
+    return { ok: true, value: status };
   });
 
   ipcMain.handle(IPC.getSdkConfig, () => {

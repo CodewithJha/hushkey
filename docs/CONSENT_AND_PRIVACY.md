@@ -30,6 +30,7 @@ The SDK is created with `enableTelemetry: false`. The SDK documents telemetry as
 | Data | Where | Contents |
 | --- | --- | --- |
 | Consent decision | `userData/consent.json` | granted yes/no, time, text version |
+| Presage API key, only if typed into the app | `userData/.env`, readable by the current user only | the key, used to start SmartSpectra |
 | Calibration profile | `userData/calibration.json` | derived thresholds only (cycle and exhale durations, amplitude, direction, blink durations) |
 | Quick phrases | the app's local storage | the phrases and group names a caregiver saved |
 | Session log | memory; exportable as JSON or Markdown from the workbench (`hushkey:export-log` save dialog in Electron, browser download in fallback mode) | events: session start/stop, consent, calibration outcome including cancel, readiness and quality band, talking on/off, actions and sources, suppressed gestures, SDK status text |

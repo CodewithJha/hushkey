@@ -138,7 +138,7 @@ Open `.env` and put your key in it:
 PRESAGE_API_KEY=your_presage_smartspectra_api_key_here
 ```
 
-`.env` is git-ignored. Never commit a real key. At startup the app reads `.env` from the folder it was started in, then from the app root, and (for a packaged app) from the folder with the executable. A `PRESAGE_API_KEY` already set in the environment always wins, and variables already set are never overwritten. Without a key the app still starts, and the camera option explains that no key is configured; keyboard and dwell keep working.
+`.env` is git-ignored. Never commit a real key. At startup the app reads `.env` from the folder it was started in, then from the app root, from the folder with the executable, and from the app's data folder. A `PRESAGE_API_KEY` already set in the environment always wins, and variables already set are never overwritten. Without a key the app still starts: keyboard and dwell work, and the first screen has a field to paste a key, which is saved to the app's data folder (readable by your user only).
 
 You can also export the variable for one session instead of using `.env`:
 
@@ -155,6 +155,18 @@ npm start
 `npm start` runs the full build and then launches Electron. Give camera consent in the app ("I agree — start the camera") and allow camera access when the system asks, then follow the calibration prompts: sit and breathe as usual for about half a minute while the signal settles, breathe normally for 15 seconds, then give two slow breaths out when asked. Cancel returns to keyboard / dwell and restores the previous profile when one exists. Choosing "Use keyboard / dwell instead" opens the workbench in Keyboard + Dwell Fallback Mode.
 
 The built interface in `dist/renderer/` can also be opened in a normal browser (for example `npx serve dist/renderer`). There it runs in Keyboard + Dwell Fallback Mode, because live sensing needs the Electron bridge and the native SDK.
+
+### Packaged desktop builds
+
+```bash
+npm run dist:mac    # release/Hushkey-<version>-arm64.dmg and .zip (Apple Silicon)
+npm run dist:win    # release/Hushkey-<version>-win.zip (x64)
+```
+
+The builds contain no API key. Open the app, paste your own Presage key on the first screen, or use keyboard and dwell without one. They are not signed with a paid developer certificate:
+
+- **macOS:** on first launch, open **System Settings > Privacy & Security** and choose **Open Anyway**.
+- **Windows:** if SmartScreen appears, choose **More info > Run anyway**. The Windows build is cross-built on macOS and has not been run on a Windows machine yet.
 
 ### Record and replay a session
 
@@ -183,7 +195,7 @@ npm run check           # typecheck, lint, tests and the full build
 
 `npm test` currently reports **72 passing tests** across **15 files**, covering the signal gate, breath and blink trackers, calibration (including cancel), the switch machine, the session logger, the local status bridge, `.env` loading, and the fallback workbench UI.
 
-`npm run test:e2e` currently reports **28 passing Playwright tests**: 18 for the Electron renderer UI and 10 for the GitHub Pages showcase served at `/hushkey/`.
+`npm run test:e2e` currently reports **29 passing Playwright tests**: 19 for the Electron renderer UI and 10 for the GitHub Pages showcase served at `/hushkey/`.
 
 ## Screenshots
 

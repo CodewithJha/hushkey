@@ -29,6 +29,7 @@ export interface Engine {
   cameraHint: string | null;
   previewStream: MediaStream | null;
   grantConsent(): Promise<boolean>;
+  saveApiKey(key: string): Promise<void>;
   useFallback(): void;
   startCalibration(blinkOnly?: boolean): Promise<void>;
   cancelCalibration(): Promise<void>;
@@ -131,6 +132,20 @@ export function useEngine(): Engine {
       return false;
     }
   }, [bridge]);
+
+  const saveApiKey = useCallback(
+    async (key: string) => {
+      if (!bridge) return;
+      try {
+        const r = await bridge.setApiKey(key);
+        setError(r.ok ? null : r.error);
+        if (r.ok) setStatus(r.value);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [bridge],
+  );
 
   const useFallback = useCallback(() => {
     setDecided(true);
@@ -254,6 +269,7 @@ export function useEngine(): Engine {
     cameraHint,
     previewStream,
     grantConsent,
+    saveApiKey,
     useFallback,
     startCalibration,
     cancelCalibration,
