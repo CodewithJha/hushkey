@@ -86,7 +86,7 @@ The readiness states shown in the app match the engine: `uncalibrated`, `calibra
 | Honest readiness | Always shows whether the switch is uncalibrated, calibrating, ready, low signal, or paused, and why. |
 | Alignment preview | Optional local camera preview during calibration and low-signal states. It is never recorded or saved. |
 | Reading | Four original large-type pages with Previous / Next, Smaller / Larger text, High contrast, and a page progress bar. |
-| Quick Phrases | Eight everyday phrases spoken with the Web Speech API and shown on a large "Said:" line. Mute speech keeps the on-screen line. |
+| Quick Phrases | Everyday phrases in groups (Needs, Feelings, Replies), spoken with the Web Speech API and shown on a large "Said:" line. A caregiver can add, change and regroup them; they are saved on the computer. Mute speech keeps the on-screen line. |
 | Media | Soft rain, Slow ocean and Warm drone, generated on the device with the Web Audio API, plus Stop, Quieter and Louder. |
 | Call for Help | A full-screen red alert and a loud repeating alarm until a caregiver acknowledges it; gestures cannot end it. In the desktop app a caregiver can also open a page on their phone, over the same Wi-Fi, that rings with it. It does not call emergency services. |
 | Session log export | The workbench can export the local event log as JSON or Markdown. In the Electron app this uses a save dialog (`hushkey:export-log`). In Keyboard + Dwell Fallback Mode the browser downloads the file. |

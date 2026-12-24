@@ -64,14 +64,17 @@ test.describe('workspaces', () => {
 
     const hygiene = await fallbackWorkbench(page);
     await page.getByRole('button', { name: 'Quick Phrases' }).click();
+    await page.getByRole('button', { name: /^needs/i }).click();
     await page.getByRole('button', { name: /i need water/i }).click();
     await expect(page.getByText(/said:/i)).toBeVisible();
     await expect(page.locator('[aria-live="assertive"]')).toContainText('I need water');
     const spoken = await page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
     expect(spoken).toContain('I need water');
 
+    await page.getByRole('button', { name: /back to groups/i }).click();
     await page.getByRole('button', { name: /mute speech/i }).click();
     await expect(page.getByText(/speech is muted/i)).toBeVisible();
+    await page.getByRole('button', { name: /^needs/i }).click();
     await page.getByRole('button', { name: /please adjust my pillow/i }).click();
     await expect(page.locator('[aria-live="assertive"]')).toContainText('Please adjust my pillow');
     const afterMute = await page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
@@ -85,9 +88,11 @@ test.describe('workspaces', () => {
     });
     const hygiene = await fallbackWorkbench(page);
     await page.getByRole('button', { name: 'Quick Phrases' }).click();
+    await page.getByRole('button', { name: /^needs/i }).click();
     await page.getByRole('button', { name: /i need water/i }).click();
     await expect(page.locator('[aria-live="assertive"]')).toContainText('I need water');
     await expect(page.getByText(/speech output is not available|no speech synthesis/i)).toBeVisible();
+    await page.getByRole('button', { name: /back to groups/i }).click();
     await page.getByRole('button', { name: /mute speech/i }).click();
     await expect(page.getByRole('button', { name: /unmute speech/i })).toBeVisible();
     assertClean(hygiene);
@@ -117,9 +122,11 @@ test.describe('workspaces', () => {
     });
     const hygiene = await fallbackWorkbench(page);
     await page.getByRole('button', { name: 'Quick Phrases' }).click();
+    await page.getByRole('button', { name: /^needs/i }).click();
     await page.getByRole('button', { name: /i need water/i }).click();
     await expect(page.locator('[aria-live="assertive"]')).toContainText('I need water');
     await expect(page.getByText(/speech output is not available/i)).toBeVisible();
+    await page.getByRole('button', { name: /back to groups/i }).click();
     await page.getByRole('button', { name: /mute speech/i }).click();
     await expect(page.getByRole('button', { name: /unmute speech/i })).toBeVisible();
     assertClean(hygiene);

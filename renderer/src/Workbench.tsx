@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Engine } from './useEngine';
 import { useSwitchNav, type SwitchItem } from './useSwitchNav';
 import { ReadinessBadge } from './StatusBits';
-import { PHRASES, READING } from './content';
+import { READING } from './content';
 import {
   playAlarm,
   playSoundscape,
@@ -18,6 +18,8 @@ import { Instruments } from './Instruments';
 import { CameraPreview } from './CameraPreview';
 import { displayState } from './StatusBits';
 import { Logo, WORKSPACE_ICONS } from './icons';
+import { loadPhrases, savePhrases } from './phrases';
+import { PhraseEditor } from './PhraseEditor';
 
 type View = 'home' | 'reading' | 'phrases' | 'media' | 'help';
 
@@ -42,6 +44,13 @@ export function Workbench({ engine, onRecalibrate }: Props) {
   const [muted, setMuted] = useState(false);
   const [exportNote, setExportNote] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+
+  const [phrases, setPhrases] = useState(loadPhrases);
+  const [group, setGroup] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [phraseNote, setPhraseNote] = useState<string | null>(null);
+  const groups = [...new Set(phrases.map((p) => p.group))];
+  const groupPhrases = phrases.filter((p) => p.group === group);
 
   const [page, setPage] = useState(0);
   const [fontPx, setFontPx] = useState(24);
@@ -69,7 +78,11 @@ export function Workbench({ engine, onRecalibrate }: Props) {
     [],
   );
 
-  const goHome = useCallback(() => setView('home'), []);
+  const goHome = useCallback(() => {
+    setView('home');
+    setGroup(null);
+  }, []);
+  const toGroups = useCallback(() => setGroup(null), []);
 
   const [helpNote, setHelpNote] = useState<string | null>(null);
 
@@ -136,8 +149,14 @@ export function Workbench({ engine, onRecalibrate }: Props) {
           back,
         ];
       case 'phrases':
+        if (group !== null) {
+          return [
+            ...groupPhrases.map((p) => ({ id: p.id, onSelect: () => say(p.text) })),
+            { id: 'back', onSelect: toGroups },
+          ];
+        }
         return [
-          ...PHRASES.map((p) => ({ id: p.id, onSelect: () => say(p.text) })),
+          ...groups.map((g) => ({ id: 'group:' + g, onSelect: () => setGroup(g) })),
           {
             id: 'mute',
             onSelect: () => {
@@ -172,12 +191,13 @@ export function Workbench({ engine, onRecalibrate }: Props) {
       case 'help':
         return [{ id: 'send-help', onSelect: triggerHelp }, back];
     }
-  }, [view, goHome, say, playing, stopSound, volume, triggerHelp]);
+  }, [view, goHome, say, playing, stopSound, volume, triggerHelp, group, phrases, toGroups]);
 
   const nav = useSwitchNav({
     items,
     enabled: !caregiverOpen && !engine.pausedByCaregiver && !helpActive,
-    onBack: view === 'home' || helpActive ? undefined : goHome,
+    onBack: view === 'home' || helpActive ? undefined : group !== null ? toGroups : goHome,
+    screen: view + '/' + (group ?? ''),
     event: engine.lastEvent,
     // Only a caregiver can end an alert; a stray blink must not cancel it.
     blocked: engine.pausedByCaregiver || helpActive,
@@ -354,7 +374,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
         {view === 'phrases' && (
           <section aria-labelledby="phrases-title" className="stagger grid gap-4">
             <h1 id="phrases-title" className="text-3xl font-bold">
-              Quick phrases
+              Quick phrases{group === null ? '' : ' · ' + group}
             </h1>
             <div className="border-line bg-surface min-h-16 rounded-xl border px-5 py-4 text-2xl" aria-live="assertive">
               {lastSpoken ? (
@@ -371,28 +391,35 @@ export function Workbench({ engine, onRecalibrate }: Props) {
               <p className="text-warn text-sm">This system has no speech synthesis. Phrases will be shown on screen.</p>
             )}
             {muted && <p className="text-warn text-sm">Speech is muted. Phrases still appear on screen.</p>}
-            <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {PHRASES.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  {...nav.itemProps(p.id)}
-                  className={cls(p.id, 'tile flex min-h-28 flex-col justify-end p-4')}
-                >
-                  {ring(p.id)}
-                  <span className="text-lg leading-snug font-bold">{p.text}</span>
-                  <span className="text-muted mt-1 text-sm font-normal">{p.hint}</span>
-                </button>
-              ))}
+            <div key={group ?? 'groups'} className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {group === null
+                ? groups.map((g) => (
+                    <button key={g} type="button" {...nav.itemProps('group:' + g)} className={cls('group:' + g, 'tile flex min-h-32 flex-col justify-end p-4')}>
+                      {ring('group:' + g)}
+                      <span className="text-2xl font-bold tracking-tight">{g}</span>
+                      <span className="text-muted mt-1 text-sm font-normal">
+                        {phrases.filter((p) => p.group === g).map((p) => p.text).join(' · ')}
+                      </span>
+                    </button>
+                  ))
+                : groupPhrases.map((p) => (
+                    <button key={p.id} type="button" {...nav.itemProps(p.id)} className={cls(p.id, 'tile flex min-h-28 flex-col justify-end p-4')}>
+                      {ring(p.id)}
+                      <span className="text-lg leading-snug font-bold">{p.text}</span>
+                      {p.hint && <span className="text-muted mt-1 text-sm font-normal">{p.hint}</span>}
+                    </button>
+                  ))}
             </div>
             <div className="flex flex-wrap gap-4">
-              <button type="button" {...nav.itemProps('mute')} className={cls('mute', btn)}>
-                {ring('mute')}
-                {muted || speechMuted() ? 'Unmute speech' : 'Mute speech'}
-              </button>
+              {group === null && (
+                <button type="button" {...nav.itemProps('mute')} className={cls('mute', btn)}>
+                  {ring('mute')}
+                  {muted || speechMuted() ? 'Unmute speech' : 'Mute speech'}
+                </button>
+              )}
               <button type="button" {...nav.itemProps('back')} className={cls('back', btn)}>
                 {ring('back')}
-                Back to workspaces
+                {group === null ? 'Back to workspaces' : 'Back to groups'}
               </button>
             </div>
           </section>
@@ -494,8 +521,21 @@ export function Workbench({ engine, onRecalibrate }: Props) {
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="cg-title">
           <div className="stagger border-line-strong bg-surface w-full max-w-2xl rounded-2xl border p-6">
             <h2 id="cg-title" className="text-2xl font-bold">
-              Caregiver control
+              {editing ? 'Quick phrases' : 'Caregiver control'}
             </h2>
+            {editing ? (
+              <PhraseEditor
+                phrases={phrases}
+                onCancel={() => setEditing(false)}
+                onSave={(next) => {
+                  setPhrases(next);
+                  setGroup(null);
+                  setEditing(false);
+                  setPhraseNote(savePhrases(next) ? 'Phrases saved.' : 'Could not save on this computer. They last until Hushkey closes.');
+                }}
+              />
+            ) : (
+              <>
             <p className="text-muted mt-2 text-sm">
               Keyboard, dwell, click, breath and blink are paused. This caregiver panel still works.
             </p>
@@ -545,6 +585,9 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                   Stop camera & withdraw consent
                 </button>
               )}
+              <button type="button" onClick={() => setEditing(true)} className="btn min-h-12 px-4 text-base">
+                Edit quick phrases
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -574,6 +617,9 @@ export function Workbench({ engine, onRecalibrate }: Props) {
               </p>
             )}
             {phoneNote && <p className="text-warn mt-4 text-sm">{phoneNote}</p>}
+            {phraseNote && <p className="text-muted mt-4 text-sm">{phraseNote}</p>}
+              </>
+            )}
           </div>
         </div>
       )}

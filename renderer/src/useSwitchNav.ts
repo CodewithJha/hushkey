@@ -18,6 +18,8 @@ export interface SwitchNavOptions {
   event?: SwitchEvent | null;
   /** Ignore breath and blink events, e.g. while a caregiver has paused input. */
   blocked?: boolean;
+  /** Names the list on screen; scanning starts from the top when it changes. */
+  screen?: string;
 }
 
 export interface ItemProps {
@@ -36,7 +38,7 @@ export interface ItemProps {
  *  - prev(): move focus back (Shift+Tab, ArrowLeft/Up)
  *  - select(): activate the focused item (held blink, Enter, Space, dwell)
  */
-export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, event, blocked = false }: SwitchNavOptions) {
+export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, event, blocked = false, screen }: SwitchNavOptions) {
   const [index, setIndex] = useState(0);
   const [dwell, setDwell] = useState(0);
   const itemsRef = useRef(items);
@@ -53,6 +55,8 @@ export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, ev
   useEffect(() => {
     if (index >= count && count > 0) setIndex(0);
   }, [count, index]);
+
+  useEffect(() => setIndex(0), [screen]);
 
   const next = useCallback(() => {
     const n = itemsRef.current.length;

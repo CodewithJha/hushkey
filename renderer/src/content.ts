@@ -1,18 +1,20 @@
 export interface Phrase {
   id: string;
   text: string;
-  hint: string;
+  /** Phrases with the same group are scanned together. */
+  group: string;
+  hint?: string;
 }
 
-export const PHRASES: Phrase[] = [
-  { id: 'water', text: 'I need water', hint: 'Ask for a drink' },
-  { id: 'pillow', text: 'Please adjust my pillow', hint: 'Get comfortable' },
-  { id: 'comfortable', text: "I'm comfortable", hint: 'All is well' },
-  { id: 'caregiver', text: 'Call my caregiver', hint: 'Ask someone to come' },
-  { id: 'yes', text: 'Yes', hint: 'Agree' },
-  { id: 'no', text: 'No', hint: 'Disagree' },
-  { id: 'pain', text: 'I am in pain', hint: 'Tell someone it hurts' },
-  { id: 'thanks', text: 'Thank you', hint: 'Show thanks' },
+export const DEFAULT_PHRASES: Phrase[] = [
+  { id: 'water', text: 'I need water', hint: 'Ask for a drink', group: 'Needs' },
+  { id: 'pillow', text: 'Please adjust my pillow', hint: 'Get comfortable', group: 'Needs' },
+  { id: 'caregiver', text: 'Call my caregiver', hint: 'Ask someone to come', group: 'Needs' },
+  { id: 'comfortable', text: "I'm comfortable", hint: 'All is well', group: 'Feelings' },
+  { id: 'pain', text: 'I am in pain', hint: 'Tell someone it hurts', group: 'Feelings' },
+  { id: 'yes', text: 'Yes', hint: 'Agree', group: 'Replies' },
+  { id: 'no', text: 'No', hint: 'Disagree', group: 'Replies' },
+  { id: 'thanks', text: 'Thank you', hint: 'Show thanks', group: 'Replies' },
 ];
 
 export interface ReadingPage {

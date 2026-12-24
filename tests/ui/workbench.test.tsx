@@ -46,8 +46,10 @@ describe('workbench fallback UI', () => {
     await user.click(screen.getByRole('button', { name: /back to workspaces/i }));
 
     await user.click(screen.getByRole('button', { name: 'Quick Phrases' }));
+    await user.click(screen.getByRole('button', { name: /^needs/i }));
     await user.click(screen.getByRole('button', { name: /i need water/i }));
     expect(screen.getByText(/said:/i)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /back to groups/i }));
     await user.click(screen.getByRole('button', { name: /mute speech/i }));
     expect(screen.getByText(/speech is muted/i)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /back to workspaces/i }));
@@ -80,6 +82,29 @@ describe('workbench fallback UI', () => {
     await user.click(screen.getByRole('button', { name: /export json/i }));
     expect(created.length).toBeGreaterThan(0);
     expect(screen.getByText(/downloaded json log/i)).toBeTruthy();
+  });
+
+  it('lets a caregiver add a phrase that is kept and spoken', async () => {
+    const user = userEvent.setup();
+    await openFallback(user);
+    await user.click(screen.getByRole('button', { name: /caregiver override/i }));
+    await user.click(screen.getByRole('button', { name: /edit quick phrases/i }));
+    await user.click(screen.getByRole('button', { name: /add phrase/i }));
+    await user.type(screen.getByRole('textbox', { name: 'Phrase 9' }), 'Open the window');
+    const groupOfNew = screen.getByRole('combobox', { name: 'Group of phrase 9' });
+    await user.clear(groupOfNew);
+    await user.type(groupOfNew, 'Room');
+    await user.click(screen.getByRole('button', { name: /save phrases/i }));
+    await user.click(screen.getByRole('button', { name: /resume hands-free control/i }));
+
+    // A fresh start, as after closing and reopening the app.
+    cleanup();
+    await openFallback(user);
+    await user.click(screen.getByRole('button', { name: 'Quick Phrases' }));
+    await user.click(screen.getByRole('button', { name: /^room/i }));
+    await user.click(screen.getByRole('button', { name: /open the window/i }));
+    expect(screen.getByText(/said:/i).parentElement!.textContent).toContain('Open the window');
+    localStorage.clear();
   });
 
   it('opens caregiver override, pauses, and resumes', async () => {

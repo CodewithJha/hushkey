@@ -55,6 +55,7 @@ it('a stopped camera is not a caregiver pause', async () => {
   render(<App />);
   await user.click(screen.getByRole('button', { name: /keyboard \/ dwell instead/i }));
   await user.click(screen.getByRole('button', { name: 'Quick Phrases' }));
+  await user.click(screen.getByRole('button', { name: /^needs/i }));
   await user.click(screen.getByRole('button', { name: /i need water/i }));
   expect(screen.getByText(/said:/i)).toBeTruthy();
   expect(screen.queryByText(/paused by caregiver/i)).toBeNull();
