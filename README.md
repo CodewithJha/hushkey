@@ -40,9 +40,9 @@ With these you can read, speak a phrase out loud, play calming sounds or call a 
 
 | Home, with live SmartSpectra signals | Practice the gestures first |
 | --- | --- |
-| <img src="docs/assets/workbench-home.png" width="420" alt="Home screen with live signals and four choices"> | <img src="docs/assets/practice.png" width="420" alt="Practice screen"> |
+| <img src="docs/assets/workbench-home.png" width="375" alt="Home screen with live signals and four choices"> | <img src="docs/assets/practice.png" width="420" alt="Practice screen"> |
 | **Quick Phrases, spoken aloud** | **Call for Help** |
-| <img src="docs/assets/workbench-phrases.png" width="420" alt="Quick Phrases"> | <img src="docs/assets/workbench-help.png" width="420" alt="Call for Help alert"> |
+| <img src="docs/assets/workbench-phrases.png" width="375" alt="Quick Phrases"> | <img src="docs/assets/workbench-help.png" width="420" alt="Call for Help alert"> |
 
 <sub>Captured from the desktop app with a test video of a generated face, not a real person.</sub>
 
