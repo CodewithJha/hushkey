@@ -29,13 +29,13 @@ const STAGES = [
     id: 'switch',
     n: '05',
     title: 'Breath / blink switch',
-    body: 'A slow exhale longer than the calibrated rest emits NEXT_ITEM. A held blink or a double blink emits SELECT. Natural breaths and natural blinks do nothing.',
+    body: 'A slow breath out moves to the next item. Closing the eyes about a second, or a double blink, selects. Two seconds goes back. Timing guards keep ordinary breaths and blinks from firing.',
   },
   {
     id: 'work',
     n: '06',
     title: 'Workspaces',
-    body: 'The same two actions open Reading, Quick Phrases, Media, and Call for Help. Keyboard, dwell, and the caregiver stay available at every step.',
+    body: 'The same three actions drive Reading, Quick Phrases, Media, and Call for Help. Keyboard, dwell, and the caregiver stay available at every step.',
   },
 ] as const;
 

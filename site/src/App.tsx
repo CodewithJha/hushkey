@@ -1,7 +1,7 @@
 import { Simulator } from './Simulator';
 import { Pipeline } from './Pipeline';
 import { BreathInstrument, type InstrumentSignals } from './BreathInstrument';
-import { BANNER, RELEASES, REPO } from './content';
+import { BANNER, DESKTOP_APP, REPO } from './content';
 
 const NAV = [
   ['simulator', 'Simulator'],
@@ -71,16 +71,16 @@ export function App() {
               <span>Full control.</span>
             </h1>
             <p className="lede">
-              Hushkey is a calm desktop switch for people with limited hand mobility. A deliberate slow exhale moves to
-              the next item. A held blink selects it. Four quiet workspaces follow: reading, spoken phrases, ambient
-              media, and calling for help.
+              Control a computer with your breath and eyes. Hushkey is a hands-free switch for people with limited hand
+              mobility: the webcam, read live by the Presage SmartSpectra SDK, is the switch. Breathe out slowly for
+              Next. Close your eyes about a second for Select, two seconds for Back.
             </p>
             <div className="hero-actions">
               <a className="btn btn-breath" href="#simulator">
                 Play the simulator
               </a>
-              <a className="btn" href={RELEASES}>
-                Desktop app
+              <a className="btn" href={DESKTOP_APP}>
+                Get the desktop app
               </a>
               <a className="text-link" href={REPO}>
                 View source
@@ -94,8 +94,8 @@ export function App() {
               <dd>frames leave the device</dd>
             </div>
             <div>
-              <dt>false</dt>
-              <dd>enableTelemetry</dd>
+              <dt>Off</dt>
+              <dd>SDK telemetry</dd>
             </div>
             <div>
               <dt>4</dt>
@@ -109,9 +109,9 @@ export function App() {
             <p className="eyebrow">Centerpiece demo</p>
             <h2>Try the switch in this browser.</h2>
             <p>
-              Hold Space or the Exhale button until the cadence ribbon crosses the personal threshold. The focus ring
-              advances. Press Enter or Blink to select. Talking, low light, and caregiver pause show the same honest
-              gates as the desktop app.
+              Hold Space or the Exhale button until the ribbon is full: the highlight moves on. Press Enter or Blink to
+              select, and Shut eyes 2 s to go back. Talking, a weak breathing signal and caregiver pause behave as they
+              do in the desktop app.
             </p>
           </div>
           <Simulator />
@@ -134,7 +134,7 @@ export function App() {
           <ul className="privacy-list">
             {[
               ['Explicit first-launch consent', 'Nothing starts until the person agrees. Keyboard and dwell mode sit beside the camera choice.'],
-              ['enableTelemetry: false', 'SmartSpectra is started with telemetry disabled. Hushkey does not send usage reports.'],
+              ['Telemetry off', 'SmartSpectra is started with enableTelemetry: false. Hushkey sends no usage reports.'],
               ['Zero raw video saved', 'Frames are analysed in memory and never written to disk. Only derived breath and blink timings drive the switch.'],
               ['On-device processing', 'Live sensing runs inside the Electron app on the local machine. This GitHub Pages site never opens a camera.'],
               ['Withdraw any time', 'The caregiver override can pause the switch, stop the camera, and withdraw consent.'],
@@ -150,7 +150,7 @@ export function App() {
 
         <section id="setup" className="wrap section">
           <div className="section-head">
-            <p className="eyebrow">Desktop download and quickstart</p>
+            <p className="eyebrow">Desktop quickstart</p>
             <h2>Run live sensing from source.</h2>
           </div>
           <div className="setup-grid">

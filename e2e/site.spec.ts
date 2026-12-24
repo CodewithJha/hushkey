@@ -141,16 +141,16 @@ test.describe('showcase site', () => {
     await focusSimulator(page);
 
     await page.getByRole('button', { name: /simulate talking/i }).click();
-    await expect(page.locator('.readiness')).toHaveText(/talking suppressed/i);
-    await expect(page.getByText(/talking suppressed\. gestures wait/i)).toBeVisible();
+    await expect(page.locator('.readiness')).toHaveText(/waiting while you talk/i);
+    await expect(page.getByText(/waiting while you talk, and for/i)).toBeVisible();
 
     await holdSpace(page);
-    await expect(latestLog(page)).toContainText(/simulated slow exhale blocked · talking suppressed/i);
+    await expect(latestLog(page)).toContainText(/simulated slow exhale blocked · waiting while you talk/i);
     await expect(page.locator('.tile.is-focus')).toContainText(/reading/i);
 
     await page.keyboard.press('Enter');
     await waitForBlink(page);
-    await expect(latestLog(page)).toContainText(/simulated held blink blocked · talking suppressed/i);
+    await expect(latestLog(page)).toContainText(/simulated held blink blocked · waiting while you talk/i);
     await expect(page.getByRole('button', { name: /quick phrases/i })).toBeVisible();
 
     await focusSimulator(page);
@@ -158,7 +158,7 @@ test.describe('showcase site', () => {
     await expect(page.locator('.tile.is-focus')).toContainText(/quick phrases/i);
 
     await page.getByRole('button', { name: /simulate talking/i }).click();
-    await expect(page.locator('.readiness')).toHaveText(/talking suppressed/i);
+    await expect(page.locator('.readiness')).toHaveText(/waiting while you talk/i);
     await page.waitForTimeout(900);
     await expect(page.locator('.readiness')).toHaveText(/^ready$/i);
 
@@ -168,33 +168,33 @@ test.describe('showcase site', () => {
     assertClean(hygiene);
   });
 
-  test('low-light gating blocks gestures and recovers when turned off', async ({ page }) => {
+  test('a weak breathing signal blocks breath but not blinks', async ({ page }) => {
     const hygiene = await openSite(page);
     await focusSimulator(page);
 
-    await page.getByRole('button', { name: /simulate low light/i }).click();
-    await expect(page.locator('.readiness')).toHaveText(/low signal/i);
-    await expect(page.getByText(/confidence is below 45\/100/i)).toBeVisible();
+    await page.getByRole('button', { name: /simulate weak breathing/i }).click();
+    await expect(page.locator('.readiness')).toHaveText(/weak breathing signal/i);
+    await expect(page.getByText(/below 45\/100\)\. blinks still work/i)).toBeVisible();
 
     await holdSpace(page);
-    await expect(latestLog(page)).toContainText(/simulated slow exhale blocked · low signal/i);
+    await expect(latestLog(page)).toContainText(/simulated slow exhale blocked · weak breathing/i);
     await expect(page.locator('.tile.is-focus')).toContainText(/reading/i);
-
-    await page.getByRole('button', { name: /blink to select/i }).click();
-    await waitForBlink(page);
-    await expect(latestLog(page)).toContainText(/simulated held blink blocked · low signal/i);
 
     await focusSimulator(page);
     await page.keyboard.press('Tab');
     await expect(page.locator('.tile.is-focus')).toContainText(/quick phrases/i);
 
-    await page.getByRole('button', { name: /simulate low light/i }).click();
-    await expect(page.locator('.readiness')).toHaveText(/^ready$/i);
-
-    await waitForCooldown(page);
-    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: /blink to select/i }).click();
     await waitForBlink(page);
     await expect(page.getByText(/select a phrase to hear it/i)).toBeVisible();
+
+    await waitForCooldown(page);
+    await page.getByRole('button', { name: /shut eyes 2 s/i }).click();
+    await expect(page.locator('.tile.is-focus')).toContainText(/reading/i);
+    await expect(latestLog(page)).toContainText(/eye closure → back to workspaces/i);
+
+    await page.getByRole('button', { name: /simulate weak breathing/i }).click();
+    await expect(page.locator('.readiness')).toHaveText(/^ready$/i);
     assertClean(hygiene);
   });
 
@@ -305,6 +305,11 @@ test.describe('showcase site', () => {
     await page.getByRole('button', { name: /call for help/i }).click();
     await page.getByRole('button', { name: /call for help/i }).click();
     await expect(page.getByRole('alert')).toContainText(/help requested/i);
+    await focusSimulator(page);
+    await page.keyboard.press('Enter');
+    await waitForBlink(page);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('alert')).toBeVisible();
     await page.getByRole('button', { name: /acknowledge/i }).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
     assertClean(hygiene);

@@ -1,8 +1,8 @@
 export const REPO = 'https://github.com/CodewithJha/hushkey';
-export const RELEASES = REPO + '/releases';
+export const DESKTOP_APP = REPO + '#run-the-desktop-app';
 
 export const BANNER =
-  'Interactive Browser Simulator (Keyboard, Dwell & Simulated Breath/Blink) — Live camera sensing runs locally in the Electron desktop app via Presage SmartSpectra SDK.';
+  'Browser simulator: breath and blink are simulated here. The desktop app reads them live with the Presage SmartSpectra SDK.';
 
 export interface Phrase {
   id: string;

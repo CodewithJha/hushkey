@@ -22,6 +22,7 @@ const COOLDOWN_MS = 1200;
 
 type View = 'home' | WorkspaceId;
 type Readiness = 'ready' | 'talking' | 'low_signal' | 'paused';
+type GestureKind = 'next' | 'select' | 'back';
 
 interface Item {
   id: string;
@@ -248,16 +249,17 @@ export function Simulator() {
     [activate, focused.id],
   );
 
-  const blockedReason = (): string | null => {
+  const blockedReason = (kind: GestureKind = 'next'): string | null => {
+    if (help) return 'Help alert: only a caregiver can end it, by clicking the button.';
     if (paused) return 'Caregiver pause is on. Keyboard, dwell, click, breath and blink wait.';
-    if (talkingSuppressed) return 'Talking suppressed. Gestures wait 800 ms after speech.';
-    if (lowLight) return 'Low signal. Confidence is below 45/100. Use keyboard, dwell, or caregiver controls.';
+    if (talkingSuppressed) return 'Waiting while you talk, and for 800 ms after.';
+    if (lowLight && kind === 'next') return 'Weak breathing signal (below 45/100). Blinks still work.';
     if (performance.now() < cooldownUntil.current) return 'Cooldown after the last switch action.';
     return null;
   };
 
-  const tryGesture = (kind: 'next' | 'select', how: string) => {
-    const reason = blockedReason();
+  const tryGesture = (kind: GestureKind, how: string) => {
+    const reason = blockedReason(kind);
     if (reason) {
       playTick('gate');
       push(how + ' blocked · ' + reason);
@@ -265,11 +267,23 @@ export function Simulator() {
     }
     cooldownUntil.current = performance.now() + COOLDOWN_MS;
     if (kind === 'next') fireNext(how);
-    else fireSelect(how);
+    else if (kind === 'select') fireSelect(how);
+    else activate('back', how);
   };
 
-  const live = useRef({ tryGesture, fireSelect, activate, push, items, view, paused, switchOpen });
-  live.current = { tryGesture, fireSelect, activate, push, items, view, paused, switchOpen };
+  const live = useRef({ tryGesture, fireSelect, activate, push, items, view, paused, switchOpen, help });
+  live.current = { tryGesture, fireSelect, activate, push, items, view, paused, switchOpen, help };
+
+  const runBack = () => {
+    if (blinkBusy.current) return;
+    blinkBusy.current = true;
+    setBlink(1);
+    window.setTimeout(() => {
+      setBlink(0);
+      blinkBusy.current = false;
+      live.current.tryGesture('back', 'Simulated 2 s eye closure');
+    }, 2000);
+  };
 
   const startExhale = () => {
     if (holdingExhale.current) return;
@@ -362,7 +376,9 @@ export function Simulator() {
         }
         setFocus((f) => (f - 1 + live.current.items.length) % live.current.items.length);
       } else if (e.key === 'Escape') {
-        if (live.current.view !== 'home') {
+        if (live.current.help) {
+          live.current.push('Esc blocked · Help alert is on. A caregiver must acknowledge it.');
+        } else if (live.current.view !== 'home') {
           live.current.activate('back', 'Esc');
         } else if (inside) {
           root.blur();
@@ -390,7 +406,8 @@ export function Simulator() {
   useEffect(() => stopDwell, []);
 
   const startDwell = (id: string) => {
-    if (!switchOpen) return;
+    // A resting pointer must not end a help alert.
+    if (!switchOpen || id === 'ack') return;
     if (performance.now() < dwellLockUntil.current) return;
     stopDwell();
     setFocus(Math.max(0, items.findIndex((it) => it.id === id)));
@@ -444,9 +461,9 @@ export function Simulator() {
     readiness === 'ready'
       ? 'Ready'
       : readiness === 'talking'
-        ? 'Talking Suppressed'
+        ? 'Waiting while you talk'
         : readiness === 'low_signal'
-          ? 'Low Signal — Hold Still'
+          ? 'Weak breathing signal'
           : 'Paused';
 
   return (
@@ -498,6 +515,9 @@ export function Simulator() {
             >
               Double blink
             </button>
+            <button type="button" className="btn" onClick={runBack}>
+              Shut eyes 2 s (Back)
+            </button>
             <button type="button" className="btn" onClick={() => rootRef.current?.focus()}>
               Focus simulator
             </button>
@@ -512,12 +532,12 @@ export function Simulator() {
               aria-pressed={lowLight}
               onClick={() => {
                 setLowLight((v) => {
-                  push(!v ? 'Simulate Low Light / Unstable Frame · confidence 28/100' : 'Signal recovered · confidence 84/100');
+                  push(!v ? 'Simulate Weak Breathing Signal · confidence 28/100' : 'Signal recovered · confidence 84/100');
                   return !v;
                 });
               }}
             >
-              Simulate Low Light / Unstable Frame
+              Simulate Weak Breathing Signal
             </button>
             <button
               type="button"
@@ -534,9 +554,7 @@ export function Simulator() {
           {!gesturesOpen && (
             <p className="gate-note" role="status">
               {blockedReason()}{' '}
-              {paused
-                ? 'Resume from the caregiver panel to continue.'
-                : 'Fallback handoff: Tab, dwell, click, and caregiver controls still work.'}
+              {paused ? 'Resume from the caregiver panel to continue.' : 'Tab, dwell, click and caregiver controls still work.'}
             </p>
           )}
         </div>
@@ -544,7 +562,7 @@ export function Simulator() {
         <div className="sim-board">
           {help && (
             <p role="alert" className="help-banner">
-              HELP REQUESTED — caregiver, please come. This alert stays on this screen until acknowledged.
+              Help requested. Caregiver, please come. This alert stays until a caregiver clicks Acknowledge.
             </p>
           )}
 

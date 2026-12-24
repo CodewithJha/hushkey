@@ -185,7 +185,7 @@ export function BreathInstrument({
       const fill = Math.min(1, s.exhale / EXHALE_THRESHOLD);
       ctx.fillStyle = fill >= 1 ? '#d4a45a' : breathCol;
       ctx.fillRect(ribbonX, ribbonY, ribbonW * fill, 10);
-      const threshX = ribbonX + ribbonW * 0.72;
+      const threshX = ribbonX + ribbonW;
       ctx.strokeStyle = '#d4a45a';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -208,10 +208,10 @@ export function BreathInstrument({
 
       if (s.talking) {
         ctx.fillStyle = alertCol;
-        ctx.fillText('TALKING SUPPRESSED', 20, h - 16);
+        ctx.fillText('WAITING WHILE YOU TALK', 20, h - 16);
       } else if (s.lowSignal) {
         ctx.fillStyle = '#d4a45a';
-        ctx.fillText('LOW SIGNAL — HOLD STILL', 20, h - 16);
+        ctx.fillText('BREATHING WEAK · BLINKS WORK', 20, h - 16);
       } else if (s.paused) {
         ctx.fillStyle = mist;
         ctx.fillText('CAREGIVER PAUSE', 20, h - 16);
