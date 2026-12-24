@@ -95,9 +95,16 @@ export class SwitchMachine {
 
   setProfile(profile: CalibrationProfile | null): void {
     this.profile = profile;
+    this.reset();
+  }
+
+  /** Forget half-finished gestures, after a stop or when frames stop arriving. */
+  reset(): void {
     this.segmenter = new BreathSegmenter();
     this.blinks.reset();
     this.pendingBlinkAt = null;
+    this.backFiredForClosure = false;
+    this.lastGated = null;
   }
 
   getProfile(): CalibrationProfile | null {

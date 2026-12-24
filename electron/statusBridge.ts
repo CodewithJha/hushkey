@@ -22,6 +22,11 @@ export async function startStatusBridge(
       res.writeHead(405).end();
       return;
     }
+    // A web page that rebinds its own domain to 127.0.0.1 still sends that domain as Host.
+    if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host ?? '')) {
+      res.writeHead(403).end();
+      return;
+    }
     const path = (req.url ?? '/').split('?')[0] ?? '/';
     const body =
       path === '/status' ? source.status() : path === '/summary' ? source.summary() : path === '/health' ? { ok: true } : null;

@@ -193,7 +193,7 @@ export function BreathInstrument({
       ctx.lineTo(threshX, ribbonY + 18);
       ctx.stroke();
 
-      drawWave(ctx, w, h * 0.62, 10 + breath * 16 + s.exhale * 10, now / 700, breathCol, 1.8);
+      drawWave(ctx, w, h * 0.62, 10 + breath * 16 + s.exhale * 10, reduced ? 0 : now / 700, breathCol, 1.8);
 
       ctx.fillStyle = mist;
       ctx.font = '500 11px "IBM Plex Mono", ui-monospace, monospace';

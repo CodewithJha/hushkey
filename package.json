@@ -1,6 +1,6 @@
 {
   "name": "hushkey",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Hands-free breath and blink switch control for people with limited hand mobility, powered by the Presage SmartSpectra SDK.",
   "license": "MIT",

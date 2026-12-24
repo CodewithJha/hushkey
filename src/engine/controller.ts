@@ -98,6 +98,8 @@ export class HushkeyController {
       this.paused = false;
       this.gate.reset();
       this.eyes = new EyeClosure();
+      this.machine.reset();
+      this.lastGated = null;
       this.logger.record({ kind: 'session_start', at: this.clock() });
       const validation = this.validationCode === undefined ? {} : { validation: this.validationCode };
       this.onInput?.({ t: this.clock(), kind: 'start', profile: this.profile, ...validation });
@@ -110,6 +112,8 @@ export class HushkeyController {
       this.running = false;
       // A stopped session is not a caregiver pause; keyboard and dwell must keep working.
       this.paused = false;
+      this.machine.reset();
+      this.lastGated = null;
       this.logger.record({ kind: 'session_stop', at: this.clock() });
       this.onInput?.({ t: this.clock(), kind: 'stop' });
     }
@@ -256,6 +260,7 @@ export class HushkeyController {
       blink: [],
     };
     this.noteReadiness(this.lastGated);
+    this.machine.reset();
   }
 
   private isCalibrating(): boolean {

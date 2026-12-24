@@ -151,7 +151,7 @@ export function App() {
         <section id="setup" className="wrap section">
           <div className="section-head">
             <p className="eyebrow">Desktop quickstart</p>
-            <h2>Run live sensing from source.</h2>
+            <h2>Download it, or run from source.</h2>
           </div>
           <div className="setup-grid">
             <pre className="setup-code">
@@ -159,13 +159,18 @@ export function App() {
             </pre>
             <div className="setup-notes">
               <p>
-                Requirements: Node.js 22.12 or newer, a webcam, and a desktop OS supported by{' '}
+                Easiest: <a href={REPO + '/releases/latest'}>download the app for Mac (Apple Silicon) or Windows (x64)</a>,
+                then paste a free API key from <a href="https://physiology.presagetech.com">physiology.presagetech.com</a>{' '}
+                on the first screen.
+              </p>
+              <p>
+                From source you need Node.js 22.12 or newer, a webcam, and a desktop OS supported by{' '}
                 <code>@smartspectra/node-sdk</code>. Live camera sensing needs the native SDK, so it runs in the Electron
                 desktop app.
               </p>
               <p>
-                Put your key in <code>PRESAGE_API_KEY</code>. Without a key the app still starts, and keyboard plus dwell
-                keep working.
+                You can also put the key in <code>PRESAGE_API_KEY</code>. Without a key the app still starts, and keyboard
+                plus dwell keep working.
               </p>
               <a className="text-link" href={REPO + '#readme'}>
                 Full README on GitHub

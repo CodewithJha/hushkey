@@ -45,6 +45,8 @@ export function Simulator() {
   const [selectPulse, setSelectPulse] = useState(0);
   const [nextPulse, setNextPulse] = useState(0);
   const [now, setNow] = useState(() => performance.now());
+  const [revealTick, setRevealTick] = useState(0);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const [page, setPage] = useState(0);
   const [fontPx, setFontPx] = useState(28);
@@ -112,6 +114,22 @@ export function Simulator() {
 
   const focused = items[focus % items.length]!;
 
+  // Bumped only by deliberate actions, so page load, dwell hover and auto scan never scroll the page.
+  const reveal = useCallback(() => setRevealTick((n) => n + 1), []);
+  useEffect(() => {
+    if (revealTick) rootRef.current?.querySelector('.is-focus')?.scrollIntoView({ block: 'nearest' });
+  }, [revealTick]);
+
+  useEffect(() => {
+    if (caregiverOpen) dialogRef.current?.showModal();
+  }, [caregiverOpen]);
+
+  // close() rather than just unmounting, so focus returns to the button that opened the panel.
+  const closeCare = () => {
+    dialogRef.current?.close();
+    setCaregiverOpen(false);
+  };
+
   const stopSound = useCallback(() => {
     sound.current?.stop();
     sound.current = null;
@@ -142,6 +160,7 @@ export function Simulator() {
         return;
       }
       dwellLockUntil.current = performance.now() + 900;
+      reveal();
       if (id === 'back') {
         goHome();
         push(how + ' → back to workspaces');
@@ -226,18 +245,19 @@ export function Simulator() {
         push(how + ' → caregiver acknowledged the alert');
       }
     },
-    [view, goHome, push, muted, playing, stopSound, volume, chimeOn, paused],
+    [view, goHome, push, muted, playing, stopSound, volume, chimeOn, paused, reveal],
   );
 
   const fireNext = useCallback(
     (how: string) => {
-      const n = items.length;
-      setFocus((f) => (f + 1) % n);
+      const next = (focus + 1) % items.length;
+      setFocus(next);
+      reveal();
       setNextPulse(1);
       playTick('next');
-      push(how + ' → NEXT_ITEM');
+      push(how + ' → NEXT_ITEM · ' + items[next]!.label);
     },
-    [items.length, push],
+    [items, focus, push, reveal],
   );
 
   const fireSelect = useCallback(
@@ -271,14 +291,19 @@ export function Simulator() {
     else activate('back', how);
   };
 
-  const live = useRef({ tryGesture, fireSelect, activate, push, items, view, paused, switchOpen, help, caregiverOpen });
-  live.current = { tryGesture, fireSelect, activate, push, items, view, paused, switchOpen, help, caregiverOpen };
+  const live = useRef({ tryGesture, fireSelect, activate, push, items, focus, view, paused, switchOpen, help, caregiverOpen });
+  live.current = { tryGesture, fireSelect, activate, push, items, focus, view, paused, switchOpen, help, caregiverOpen };
 
   // As in the app: when breathing cannot be read for 5 s, the highlight moves by itself every 3 s.
   useEffect(() => {
     if (!lowLight || paused || help) return;
     let timer = window.setTimeout(function step() {
-      if (!blinkBusy.current) setFocus((f) => (f + 1) % live.current.items.length);
+      if (!blinkBusy.current) {
+        const { items, focus } = live.current;
+        const next = (focus + 1) % items.length;
+        setFocus(next);
+        live.current.push('Auto scan → ' + items[next]!.label);
+      }
       timer = window.setTimeout(step, 3000);
     }, 8000);
     return () => window.clearTimeout(timer);
@@ -363,7 +388,21 @@ export function Simulator() {
       const outsideControl = !inside && active instanceof HTMLElement && !!active.closest('a, button');
       if (typing || outsideControl || live.current.caregiverOpen) return;
       if (!inside && !visible && e.key !== 'Escape') return;
-      if (e.key === ' ' || e.code === 'Space') {
+      const isSpace = e.key === ' ' || e.code === 'Space';
+      const moveBy = (step: number, how: string) => {
+        const { items, focus } = live.current;
+        const next = (focus + step + items.length) % items.length;
+        setFocus(next);
+        reveal();
+        live.current.push(how + (step > 0 ? ' → next item · ' : ' → previous item · ') + items[next]!.label);
+      };
+      const button = inside && active instanceof HTMLButtonElement && active.tabIndex !== -1 ? active : null;
+      if (button && (isSpace || e.key === 'Enter')) {
+        // Every other button keeps its native activation; this one has no click action to run.
+        if (!button.hasAttribute('data-exhale')) return;
+        e.preventDefault();
+        if (!e.repeat) startExhale();
+      } else if (isSpace) {
         e.preventDefault();
         if (!e.repeat) startExhale();
       } else if (e.key === 'Enter') {
@@ -371,14 +410,21 @@ export function Simulator() {
         e.preventDefault();
         if (!e.repeat) runBlink('Simulated held blink');
       } else if (e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-        if (!inside) return;
-        e.preventDefault();
+        const tab = e.key === 'Tab';
+        // Tab is only borrowed while the simulator itself has focus, and never past either end of the list.
+        if (tab ? active !== root : !inside) return;
+        const name = tab ? 'Tab' : 'Arrow';
         if (!live.current.switchOpen) {
-          live.current.push((e.key === 'Tab' ? 'Tab' : 'Arrow') + ' blocked · Caregiver pause is on.');
+          if (!tab) e.preventDefault();
+          live.current.push(name + ' blocked · Caregiver pause is on.');
           return;
         }
-        setFocus((f) => (f + (e.shiftKey ? -1 : 1) + live.current.items.length) % live.current.items.length);
-        live.current.push((e.key === 'Tab' ? 'Tab' : 'Arrow') + ' → next item');
+        const step = e.shiftKey ? -1 : 1;
+        const { items, focus } = live.current;
+        const next = (focus % items.length) + step;
+        if (tab && (next < 0 || next >= items.length)) return;
+        e.preventDefault();
+        moveBy(step, name);
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
         if (!inside) return;
         e.preventDefault();
@@ -386,20 +432,20 @@ export function Simulator() {
           live.current.push('Arrow blocked · Caregiver pause is on.');
           return;
         }
-        setFocus((f) => (f - 1 + live.current.items.length) % live.current.items.length);
+        moveBy(-1, 'Arrow');
       } else if (e.key === 'Escape') {
         if (live.current.help) {
           live.current.push('Esc blocked · Help alert is on. A caregiver must acknowledge it.');
         } else if (live.current.view !== 'home') {
           live.current.activate('back', 'Esc');
         } else if (inside) {
-          root.blur();
+          (active as HTMLElement).blur();
           live.current.push('Esc → left the simulator');
         }
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
-      if (e.key === ' ' || e.code === 'Space') endExhale();
+      if (e.key === ' ' || e.code === 'Space' || e.key === 'Enter') endExhale();
     };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
@@ -493,12 +539,14 @@ export function Simulator() {
       </div>
 
       <div className="sim-grid">
-        <div className="sim-stage">
+        {/* A click must not leave focus on a button, or the next Space would press it instead of exhaling. */}
+        <div className="sim-stage" onMouseDown={(e) => (e.target as HTMLElement).closest('button') && e.preventDefault()}>
           <BreathInstrument signals={signals} />
           <div className="sim-actions">
             <button
               type="button"
               className="btn btn-breath"
+              data-exhale
               onPointerDown={(e) => {
                 e.preventDefault();
                 startExhale();
@@ -589,6 +637,7 @@ export function Simulator() {
                   key={w.id}
                   type="button"
                   tabIndex={-1}
+                  aria-current={focused.id === w.id || undefined}
                   {...tileProps(w.id)}
                   className={'tile' + (focused.id === w.id ? ' is-focus' : '') + (w.id === 'help' ? ' tile-help' : '')}
                 >
@@ -633,6 +682,7 @@ export function Simulator() {
                     key={p.id}
                     type="button"
                     tabIndex={-1}
+                    aria-current={focused.id === p.id || undefined}
                     {...tileProps(p.id)}
                     className={'tile' + (focused.id === p.id ? ' is-focus' : '')}
                   >
@@ -665,6 +715,7 @@ export function Simulator() {
                   key={it.id}
                   type="button"
                   tabIndex={-1}
+                  aria-current={focused.id === it.id || undefined}
                   {...tileProps(it.id)}
                   className={
                     'ctrl' +
@@ -691,59 +742,58 @@ export function Simulator() {
       </div>
 
       {caregiverOpen && (
-        <div className="care-layer" role="dialog" aria-modal="true" aria-labelledby="care-title">
-          <div className="care-panel">
-            <h3 id="care-title">Caregiver control</h3>
-            <p>Keyboard, dwell, click, breath and blink are paused. This panel still works while paused.</p>
-            <div className="care-actions">
-              <button
-                type="button"
-                className="btn btn-breath"
-                autoFocus
-                onClick={() => {
-                  setPaused(false);
-                  setCaregiverOpen(false);
-                  push('Caregiver resumed hands-free control');
-                }}
-              >
-                Resume hands-free control
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  setCaregiverOpen(false);
-                  goHome();
-                  push('Caregiver kept pause and returned to workspaces');
-                }}
-              >
-                Go to workspaces (keep paused)
-              </button>
-              {help && (
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    setHelp(false);
-                    stopChime();
-                    push('Caregiver acknowledged the help alert');
-                  }}
-                >
-                  Acknowledge help alert
-                </button>
-              )}
+        <dialog ref={dialogRef} className="care-panel" aria-labelledby="care-title" onClose={() => setCaregiverOpen(false)}>
+          <h3 id="care-title">Caregiver control</h3>
+          <p>Keyboard, dwell, click, breath and blink are paused. This panel still works while paused.</p>
+          <div className="care-actions">
+            <button
+              type="button"
+              className="btn btn-breath"
+              onClick={() => {
+                setPaused(false);
+                closeCare();
+                push('Caregiver resumed hands-free control');
+              }}
+            >
+              Resume hands-free control
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                closeCare();
+                if (help) {
+                  push('Caregiver kept pause · the help alert is still on');
+                  return;
+                }
+                goHome();
+                push('Caregiver kept pause and returned to workspaces');
+              }}
+            >
+              Go to workspaces (keep paused)
+            </button>
+            {help && (
               <button
                 type="button"
                 className="btn"
                 onClick={() => {
-                  setCaregiverOpen(false);
+                  setHelp(false);
+                  stopChime();
+                  push('Caregiver acknowledged the help alert');
                 }}
               >
-                Close panel
+                Acknowledge help alert
               </button>
-            </div>
+            )}
+            <button
+              type="button"
+              className="btn"
+              onClick={closeCare}
+            >
+              Close panel
+            </button>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

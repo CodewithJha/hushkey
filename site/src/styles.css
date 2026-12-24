@@ -22,7 +22,7 @@
 html {
   scroll-behavior: smooth;
   background: #14110e;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -33,7 +33,7 @@ body {
     radial-gradient(900px 480px at 88% -8%, rgb(143 184 154 / 0.08), transparent 55%),
     radial-gradient(700px 420px at -10% 30%, rgb(212 164 90 / 0.06), transparent 50%),
     #14110e;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 img,
@@ -210,6 +210,11 @@ h1 em {
   text-decoration: none;
   transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
 }
+/* Clear the sticky header when the highlight is scrolled into view. */
+.tile,
+.ctrl {
+  scroll-margin: 120px 0 16px;
+}
 .btn:hover,
 .chip:hover,
 .ctrl:hover,
@@ -377,6 +382,36 @@ kbd {
     grid-template-columns: 0.92fr 1.08fr;
   }
 }
+/* One column: keep the board next to the gesture buttons, with the stress chips after it. */
+@media (max-width: 979px) {
+  .sim-stage {
+    display: contents;
+  }
+  .sim-grid {
+    gap: 12px;
+  }
+  .sim-grid :is(.sim-actions, .stress-row, .gate-note) {
+    margin-top: 0;
+  }
+  .stress-row {
+    order: 1;
+  }
+  .sim-board {
+    display: flex;
+    flex-direction: column;
+  }
+  /* The reading controls carry the highlight, so they go above the long text. */
+  .sim-board .reading {
+    order: 1;
+    margin-top: 12px;
+  }
+  .sim-board .event-log {
+    order: 2;
+  }
+  .sim-grid .instrument-canvas {
+    height: 200px;
+  }
+}
 
 .sim-actions,
 .stress-row {
@@ -535,21 +570,17 @@ kbd {
   color: #b7aa9a;
 }
 
-.care-layer {
-  position: fixed;
-  inset: 0;
-  background: rgb(20 17 14 / 0.78);
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  z-index: 60;
-}
 .care-panel {
-  width: min(520px, 100%);
+  width: min(520px, calc(100% - 32px));
+  margin: auto;
+  color: #f3eadc;
   background: #241f1a;
   border: 1px solid #d4a45a;
   border-radius: 22px;
   padding: 22px;
+}
+.care-panel::backdrop {
+  background: rgb(20 17 14 / 0.78);
 }
 .care-panel h3 {
   margin: 0 0 8px;
@@ -653,6 +684,10 @@ kbd {
 .setup-notes .text-link {
   display: inline-block;
   margin-top: 4px;
+}
+.setup-notes p a {
+  color: #f3eadc;
+  text-decoration: underline;
 }
 .setup-notes code {
   font-family: var(--font-mono);

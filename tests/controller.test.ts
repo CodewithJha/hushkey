@@ -42,4 +42,21 @@ describe('controller', () => {
     const out = c.frame({ receivedAt: 1, breathTrace: [], blink: [], talking: [] });
     expect(out.gated).toBeNull();
   });
+
+  it('forgets a half-finished eye closure across a stop, so no false Back follows', () => {
+    let now = 0;
+    const c = new HushkeyController(() => now);
+    c.setProfile(PROFILE);
+    const push = (t: number, detected: boolean) => {
+      now = t;
+      return c.frame({ receivedAt: t, breathConfidence: 80, breathTrace: [], blink: [{ t, detected, stable: true }], talking: [] }).events;
+    };
+    c.start();
+    push(1000, false);
+    push(1100, true);
+    c.stop();
+    now = 60_000;
+    c.start();
+    expect([...push(60_000, false), ...push(60_100, false)]).toEqual([]);
+  });
 });

@@ -99,4 +99,19 @@ describe('loadDotEnv', () => {
     loadDotEnv({ cwd: path.join(dir, 'missing-cwd'), appRoot: path.join(dir, 'missing-root'), execDir: dir, env });
     expect(env.PRESAGE_API_KEY).toBe('from-exec');
   });
+
+  it('lets the key saved in the app win over an older .env file, and skips the placeholder', () => {
+    const user = mkdtempSync(path.join(tmpdir(), 'hushkey-user-'));
+    writeFileSync(path.join(dir, '.env'), 'PRESAGE_API_KEY=old\n');
+    writeFileSync(path.join(user, '.env'), 'PRESAGE_API_KEY=typed\n');
+    const env: NodeJS.ProcessEnv = {};
+    loadDotEnv({ cwd: dir, appRoot: dir, userDir: user, env });
+    expect(env.PRESAGE_API_KEY).toBe('typed');
+    writeFileSync(path.join(user, '.env'), '');
+    writeFileSync(path.join(dir, '.env'), 'PRESAGE_API_KEY=your_presage_smartspectra_api_key_here\n');
+    const empty: NodeJS.ProcessEnv = {};
+    loadDotEnv({ cwd: dir, appRoot: dir, userDir: user, env: empty });
+    expect(empty.PRESAGE_API_KEY).toBeUndefined();
+    rmSync(user, { recursive: true, force: true });
+  });
 });

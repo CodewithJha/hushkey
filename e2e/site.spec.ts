@@ -212,7 +212,9 @@ test.describe('showcase site', () => {
     await page.keyboard.press('Tab');
     await expect(page.locator('.tile.is-focus')).toContainText(/reading/i);
     await expect(latestLog(page)).toContainText(/tab blocked · caregiver pause/i);
+    await expect(page.getByRole('application')).not.toBeFocused();
 
+    await focusSimulator(page);
     await page.keyboard.press('Enter');
     await waitForBlink(page);
     await expect(latestLog(page)).toContainText(/simulated held blink blocked · caregiver pause/i);
@@ -359,6 +361,99 @@ test.describe('showcase site', () => {
     const tag = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
     expect(tag.length).toBeGreaterThan(0);
     assertClean(hygiene);
+  });
+
+  test('Tab walks the highlight and then leaves the simulator in both directions', async ({ page }) => {
+    const hygiene = await openSite(page);
+    const simulator = page.getByRole('application');
+    await focusSimulator(page);
+
+    for (const name of [/quick phrases/i, /media/i, /call for help/i]) {
+      await page.keyboard.press('Tab');
+      await expect(simulator).toBeFocused();
+      await expect(page.locator('.tile[aria-current="true"]')).toContainText(name);
+    }
+    await expect(latestLog(page)).toContainText(/tab → next item · call for help/i);
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: /hold to exhale/i })).toBeFocused();
+    for (let i = 0; i < 16; i++) await page.keyboard.press('Tab');
+    expect(await simulator.evaluate((el) => el.contains(document.activeElement))).toBe(false);
+
+    await focusSimulator(page);
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+Tab');
+    expect(await simulator.evaluate((el) => el.contains(document.activeElement))).toBe(false);
+
+    const talking = page.getByRole('button', { name: /simulate talking/i });
+    await talking.focus();
+    await page.keyboard.press('Escape');
+    await expect(talking).not.toBeFocused();
+    assertClean(hygiene);
+  });
+
+  test('buttons inside the simulator keep native Enter and Space', async ({ page }) => {
+    const hygiene = await openSite(page);
+    const talking = page.getByRole('button', { name: /simulate talking/i });
+    await talking.press('Enter');
+    await expect(talking).toHaveAttribute('aria-pressed', 'true');
+    await talking.press('Space');
+    await expect(talking).toHaveAttribute('aria-pressed', 'false');
+
+    const weak = page.getByRole('button', { name: /simulate weak breathing/i });
+    await weak.press('Enter');
+    await expect(weak).toHaveAttribute('aria-pressed', 'true');
+    await weak.press('Space');
+
+    await page.getByRole('button', { name: /focus simulator/i }).press('Enter');
+    await expect(page.getByRole('application')).toBeFocused();
+
+    const care = page.getByRole('button', { name: /caregiver pause/i });
+    await care.press('Enter');
+    const dialog = page.getByRole('dialog', { name: /caregiver control/i });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(care).toBeFocused();
+    await expect(page.locator('.readiness')).toHaveText(/paused/i);
+    await care.press('Space');
+    await page.getByRole('button', { name: /resume hands-free control/i }).press('Enter');
+    await expect(page.locator('.readiness')).toHaveText(/^ready$/i);
+
+    await waitForCooldown(page);
+    await page.getByRole('button', { name: /hold to exhale/i }).focus();
+    await holdSpace(page);
+    await expect(latestLog(page)).toContainText(/simulated slow exhale → next_item · quick phrases/i);
+    await expect(page.getByRole('heading', { name: /the window at dawn/i })).toHaveCount(0);
+    assertClean(hygiene);
+  });
+
+  test('a help alert keeps its Acknowledge button through the caregiver panel', async ({ page }) => {
+    const hygiene = await openSite(page);
+    await page.getByRole('button', { name: /call for help/i }).click();
+    await page.getByRole('button', { name: /call for help/i }).click();
+
+    const care = page.getByRole('button', { name: /caregiver pause/i });
+    await care.click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('alert')).toBeVisible();
+    await care.click();
+    await page.getByRole('button', { name: /go to workspaces/i }).click();
+    await care.click();
+    await page.getByRole('button', { name: /resume hands-free control/i }).click();
+
+    await expect(page.getByRole('alert')).toBeVisible();
+    await page.getByRole('button', { name: /caregiver: acknowledge alert/i }).click();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    assertClean(hygiene);
+  });
+
+  test('the header stays stuck to the top while scrolling', async ({ page }) => {
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await openSite(page);
+      await page.locator('#setup').scrollIntoViewIfNeeded();
+      await expect.poll(() => page.locator('.site-header').evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+      await assertNoHorizontalOverflow(page);
+    }
   });
 
   for (const viewport of VIEWPORTS) {

@@ -131,7 +131,7 @@ The builds contain no API key and are not signed with a paid developer certifica
 
 - The camera never starts before you agree, and the app refuses camera access without recorded consent.
 - Video is processed on your computer. It is never recorded or uploaded.
-- Only timing thresholds, your choices and (if you type it) your API key are saved, on your computer.
+- Only timing thresholds, your consent choice and any API key or quick phrases you type are saved, on your computer.
 
 Every stored item is listed in [consent and privacy](docs/CONSENT_AND_PRIVACY.md).
 
@@ -142,7 +142,7 @@ npm run check       # typecheck, lint, unit and UI tests, full build
 npm run test:e2e    # Playwright tests for the app UI and the site
 ```
 
-100 unit and UI tests (Vitest) and 30 Playwright tests run in CI. To tune the switch, record the numbers the engine receives (no video) and replay them:
+102 unit and UI tests (Vitest) and 34 Playwright tests run in CI. To tune the switch, record the numbers the engine receives (no video) and replay them:
 
 ```bash
 HUSHKEY_RECORD=recordings/session.jsonl npm start

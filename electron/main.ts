@@ -78,6 +78,16 @@ function state(): AppState {
   };
 }
 
+// Breath and blinks are not input to the system, so it would sleep the screen on a hands-free user.
+function keepAwake(): void {
+  const wanted = helpSince !== null || controller.status().running;
+  if (wanted && awake === null) awake = powerSaveBlocker.start('prevent-display-sleep');
+  if (!wanted && awake !== null) {
+    powerSaveBlocker.stop(awake);
+    awake = null;
+  }
+}
+
 function requireConsent<T>(): Result<T> | null {
   return consent.granted ? null : { ok: false, error: 'Camera consent has not been given.' };
 }
@@ -90,6 +100,7 @@ function registerIpc(): void {
     consent = await writeConsent(granted === true);
     controller.logger.record({ kind: 'consent', at: Date.now(), granted: consent.granted });
     if (!consent.granted) publish({ status: controller.stop(), events: [] });
+    keepAwake();
     return consent;
   });
 
@@ -121,12 +132,14 @@ function registerIpc(): void {
     const denied = requireConsent<ReturnType<HushkeyController['status']>>();
     if (denied) return denied;
     const status = controller.start();
+    keepAwake();
     send(IPC.status, status);
     return { ok: true, value: status };
   });
 
   ipcMain.handle(IPC.stop, () => {
     const status = controller.stop();
+    keepAwake();
     send(IPC.status, status);
     return { ok: true, value: status };
   });
@@ -136,6 +149,7 @@ function registerIpc(): void {
     if (denied) return denied;
     if (!controller.status().running) controller.start();
     const status = controller.calibrate(blinkOnly === true);
+    keepAwake();
     // A blink-only profile is complete at once, with no frame needed to publish or save it.
     publish({ status: controller.status(), events: [] });
     return { ok: true, value: status };
@@ -178,22 +192,27 @@ function registerIpc(): void {
   ipcMain.handle(IPC.setHelp, (_e, active: unknown) => {
     helpSince = active === true ? Date.now() : null;
     controller.logger.record({ kind: 'help', at: Date.now(), active: helpSince !== null });
-    if (awake !== null) powerSaveBlocker.stop(awake);
-    awake = null;
+    keepAwake();
     win?.flashFrame(helpSince !== null);
     if (helpSince === null) return;
-    awake = powerSaveBlocker.start('prevent-display-sleep');
     win?.show();
     win?.focus();
     app.dock?.bounce('critical');
   });
 
-  ipcMain.handle(IPC.setPhoneAlert, async (_e, enabled: unknown) => {
+  const togglePhone = async (enabled: unknown) => {
     await phone?.close();
     phone = null;
     if (enabled !== true) return { ok: true, value: null };
     phone = await startPhoneAlert(() => helpSince);
     return phone ? { ok: true, value: phone.url } : { ok: false, error: 'This computer is not on a network the phone can reach.' };
+  };
+  // One at a time: overlapping calls would leave a server that "off" cannot close.
+  let phoneJob: Promise<unknown> = Promise.resolve();
+  ipcMain.handle(IPC.setPhoneAlert, (_e, enabled: unknown) => {
+    const job = phoneJob.then(() => togglePhone(enabled));
+    phoneJob = job.catch(() => undefined);
+    return job;
   });
 
   ipcMain.on(IPC.frames, (_e, frames: unknown) => {
@@ -247,6 +266,10 @@ async function createWindow(): Promise<void> {
     // The reopened window starts with phone alerts off; the server must match.
     void phone?.close();
     phone = null;
+    // The new window starts at the first screen; a pause or calibration must not carry over.
+    controller.cancelCalibration();
+    controller.stop();
+    keepAwake();
   });
 }
 

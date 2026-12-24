@@ -39,6 +39,8 @@ export interface Engine {
   grantConsent(): Promise<boolean>;
   saveApiKey(key: string): Promise<boolean>;
   useFallback(): void;
+  /** Turns the camera off and releases it. */
+  stopCamera(): Promise<void>;
   startCalibration(blinkOnly?: boolean): Promise<void>;
   cancelCalibration(): Promise<void>;
   setPaused(paused: boolean): Promise<void>;
@@ -321,6 +323,7 @@ export function useEngine(): Engine {
     grantConsent,
     saveApiKey,
     useFallback,
+    stopCamera,
     startCalibration,
     cancelCalibration,
     setPaused,

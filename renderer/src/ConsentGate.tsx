@@ -71,7 +71,7 @@ export function ConsentGate({ engine, onDone }: Props) {
         <ul className="text-muted mt-1 grid gap-x-6 text-sm sm:grid-cols-2" aria-label="Privacy commitments">
           <li>Video is read on this computer. It is never recorded, saved or uploaded.</li>
           <li>Only breathing, blinks, eye openness and talking are read, to control this screen.</li>
-          <li>Saved here: your calibration timings and this choice. SDK telemetry is off.</li>
+          <li>Saved here: calibration timings, this choice, and any API key or phrases you type. No SDK telemetry.</li>
           <li>Not a medical device. You can turn the camera off at any time.</li>
         </ul>
       </section>

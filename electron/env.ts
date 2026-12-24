@@ -1,10 +1,10 @@
 /**
  * Loads PRESAGE_API_KEY (and other settings) from a local .env file at startup.
  *
- * Looked up, in order: the current working directory, the app root (the folder
- * holding package.json, two levels above dist/electron), the folder containing
- * the executable and the app's data folder, until one provides the key. Existing
- * environment variables always win, and when PRESAGE_API_KEY is already set no
+ * Looked up, in order: the app's data folder (a key typed into the app), the
+ * current working directory, the app root (the folder holding package.json, two
+ * levels above dist/electron) and the folder containing the executable, until
+ * one provides the key. Existing environment variables always win, and when PRESAGE_API_KEY is already set no
  * file is read at all.
  * The key is never logged.
  */
@@ -64,7 +64,8 @@ export function loadDotEnv(options: LoadEnvOptions = {}): LoadEnvResult {
 
   const dirs = [options.cwd ?? process.cwd(), options.appRoot ?? path.resolve(__dirname, '..', '..')];
   if (options.execDir) dirs.push(options.execDir);
-  if (options.userDir) dirs.push(options.userDir);
+  // The key typed into the app is the newest choice, so an old .env must not replace it.
+  if (options.userDir) dirs.unshift(options.userDir);
   const seen = new Set<string>();
   const loaded: string[] = [];
   let first: string | null = null;
@@ -81,7 +82,8 @@ export function loadDotEnv(options: LoadEnvOptions = {}): LoadEnvResult {
     }
     first ??= file;
     for (const [key, value] of Object.entries(parsed)) {
-      if (env[key] !== undefined || !value) continue;
+      // An unedited copy of .env.example is not a key.
+      if (env[key] !== undefined || !value || value.startsWith('your_')) continue;
       env[key] = value;
       loaded.push(key);
     }

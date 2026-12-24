@@ -20,6 +20,12 @@ export function App() {
 }
 
 function Screens({ engine, screen, setScreen }: { engine: ReturnType<typeof useEngine>; screen: Screen; setScreen: (s: Screen) => void }) {
+  // The first screen says the camera is not on yet, so it has to be off.
+  const toCamera = () => {
+    void engine.stopCamera();
+    void engine.bridge?.stop();
+    setScreen('consent');
+  };
 
   if (screen === 'consent') {
     return (
@@ -35,7 +41,7 @@ function Screens({ engine, screen, setScreen }: { engine: ReturnType<typeof useE
         engine={engine}
         onContinue={() => setScreen('practice')}
         onKeep={() => setScreen('workbench')}
-        onCamera={() => setScreen('consent')}
+        onCamera={toCamera}
         onSkip={() => {
           void engine.cancelCalibration();
           engine.useFallback();
@@ -54,7 +60,7 @@ function Screens({ engine, screen, setScreen }: { engine: ReturnType<typeof useE
         void engine.startCalibration();
         setScreen('calibration');
       }}
-      onCamera={() => setScreen('consent')}
+      onCamera={toCamera}
     />
   );
 }

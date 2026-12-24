@@ -149,7 +149,7 @@ See the `HushkeyApi` interface.
 
 ## Configuration
 
-At startup `electron/env.ts` loads `.env` (working directory, app root, the executable folder, then the app data folder) until one provides the key. It reads nothing if `PRESAGE_API_KEY` is already set, and never overrides existing variables.
+At startup `electron/env.ts` loads `.env` (the app data folder, where a key typed into the app is saved, then the working directory, app root and executable folder) until one provides the key. It reads nothing if `PRESAGE_API_KEY` is already set, and never overrides existing variables.
 
 ## Build
 

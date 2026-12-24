@@ -1,3 +1,4 @@
+import http from 'node:http';
 import { describe, expect, it } from 'vitest';
 import { startStatusBridge } from '../electron/statusBridge';
 import type { EngineStatus } from '../src/engine/controller';
@@ -66,6 +67,11 @@ describe('statusBridge', () => {
 
     const post = await fetch(base + '/status', { method: 'POST' });
     expect(post.status).toBe(405);
+
+    const rebound = await new Promise<number>((resolve) => {
+      http.get(base + '/status', { headers: { host: 'attacker.example' } }, (res) => resolve(res.statusCode!));
+    });
+    expect(rebound).toBe(403);
 
     await bridge!.close();
   });

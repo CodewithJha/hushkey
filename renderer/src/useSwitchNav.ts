@@ -136,6 +136,9 @@ export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, ev
   );
 
   useEffect(() => stopDwell, [stopDwell]);
+  useEffect(() => {
+    if (!enabled) stopDwell();
+  }, [enabled, stopDwell]);
 
   // A hands-free or keyboard user cannot scroll, so the lit item has to come into view.
   const focused = items[safeIndex]?.id ?? null;
