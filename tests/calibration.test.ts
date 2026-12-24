@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Calibration, median } from '../src/engine/calibration';
+import { Calibration, SETTLE_TIMEOUT_MS, median } from '../src/engine/calibration';
 import { SignalGate } from '../src/engine/signalGate';
 import type { SignalFrame } from '../src/engine/types';
 import { STEP_MS, blinkSamples, breathTrace } from './helpers';
@@ -9,6 +9,16 @@ function run(exhaleRising: boolean) {
   const cal = new Calibration(() => clock);
   const gate = new SignalGate();
   cal.start();
+
+  // Settling: the breathing reading becomes trustworthy.
+  for (const t of [-4000, -500]) {
+    clock = t;
+    cal.push(gate.process({ receivedAt: t, breathConfidence: 85, breathTrace: [{ t, value: 0, stable: true }], blink: [], talking: [] },
+      { calibrated: false, calibrating: true, paused: false, validationCode: 0 }));
+  }
+  clock = 0;
+  expect(cal.tick(0).phase).toBe('rest');
+  gate.reset();
 
   // Rest: 15 s of normal breathing (1.5 s in, 2.5 s out) with natural blinks.
   const rest = breathTrace(0, 15_000, { exhaleRising, noise: 0.15 });
@@ -30,8 +40,8 @@ function run(exhaleRising: boolean) {
   const afterRest = cal.tick(15_000);
   expect(afterRest.phase).toBe('prompt_slow_exhale');
 
-  // Prompt: inhale 1.5 s, then one slow 5 s exhale, then inhale.
-  const prompt = breathTrace(15_000, 8_000, { inhaleMs: 1500, exhaleMs: 5000, exhaleRising, noise: 0.15 });
+  // Prompt: two slow 5 s exhales, each after a 1.5 s breath in.
+  const prompt = breathTrace(15_000, 15_000, { inhaleMs: 1500, exhaleMs: 5000, exhaleRising, noise: 0.15 });
   for (let i = 0; i < prompt.length; i += 3) {
     const chunk = prompt.slice(i, i + 3);
     const t = chunk.at(-1)!.t;
@@ -43,8 +53,8 @@ function run(exhaleRising: boolean) {
       ),
     );
   }
-  clock = 23_000;
-  return cal.tick(23_000);
+  clock = 30_000;
+  return cal.tick(30_000);
 }
 
 describe('calibration', () => {
@@ -70,22 +80,22 @@ describe('calibration', () => {
     expect(s.profile!.exhaleDirection).toBe('rising');
   });
 
-  it('fails honestly when no clear breaths are seen', () => {
+  it('waits past 30 s for the breathing reading, then fails honestly', () => {
     const cal = new Calibration(() => 0);
     cal.start();
-    const s = cal.tick(15_000);
+    expect(cal.tick(40_000).phase).toBe('settling');
+    const s = cal.tick(SETTLE_TIMEOUT_MS);
     expect(s.phase).toBe('failed');
-    expect(s.failure).toMatch(/breaths/);
+    expect(s.failure).toMatch(/breathing could not be read/i);
   });
 
-  it('reports progress during the rest phase', () => {
-    let clock = 0;
-    const cal = new Calibration(() => clock);
+  it('offers a blink-only profile when breathing cannot be read', () => {
+    const cal = new Calibration(() => 1);
     cal.start();
-    clock = 7500;
-    const s = cal.tick(7500);
-    expect(s.phase).toBe('rest');
-    expect(s.progress).toBeCloseTo(0.5, 2);
+    cal.tick(SETTLE_TIMEOUT_MS + 1);
+    const s = cal.blinkOnly();
+    expect(s.phase).toBe('done');
+    expect(s.profile).toMatchObject({ blinkOnly: true, heldBlinkMs: 600 });
   });
 
   it('computes medians', () => {

@@ -11,10 +11,18 @@ interface Props {
   onSkip: () => void;
 }
 
+const LABELS: Record<string, string> = {
+  continue: 'Open the workbench',
+  retry: 'Try calibration again',
+  blinks: 'Use blinks only',
+  skip: 'Use keyboard / dwell instead',
+  cancel: 'Cancel and use keyboard / dwell',
+};
+
 export function Calibration({ engine, onContinue, onSkip }: Props) {
   const cal = engine.calibration;
   const phase = cal?.phase ?? 'idle';
-  const running = phase === 'rest' || phase === 'prompt_slow_exhale';
+  const running = phase === 'settling' || phase === 'rest' || phase === 'prompt_slow_exhale';
   const [showPreview, setShowPreview] = useState(true);
 
   useEffect(() => {
@@ -28,6 +36,7 @@ export function Calibration({ engine, onContinue, onSkip }: Props) {
       : phase === 'failed'
         ? [
             { id: 'retry', onSelect: () => void engine.startCalibration() },
+            { id: 'blinks', onSelect: () => void engine.startCalibration(true) },
             { id: 'skip', onSelect: onSkip },
           ]
         : [
@@ -41,10 +50,14 @@ export function Calibration({ engine, onContinue, onSkip }: Props) {
   const nav = useSwitchNav({ items, event: engine.lastEvent });
 
   const guide =
-    phase === 'prompt_slow_exhale'
-      ? 'Now take one slow, deliberate breath out.'
+    phase === 'settling'
+      ? 'Sit comfortably and breathe as usual. Reading your breathing takes about half a minute.'
+      : phase === 'prompt_slow_exhale'
+      ? 'Breathe out slowly, breathe in, then breathe out slowly again.'
       : phase === 'done'
-        ? 'Calibration complete. Your personal baseline is saved for this session.'
+        ? engine.status?.blinkOnly
+          ? 'Ready with blinks only. The highlight will move by itself.'
+          : 'Calibration complete. Your personal baseline is saved on this computer.'
         : phase === 'failed'
           ? (cal?.failure ?? 'Calibration did not finish. Please try again.')
           : 'Breathe normally and blink normally for 15 seconds.';
@@ -67,9 +80,10 @@ export function Calibration({ engine, onContinue, onSkip }: Props) {
         <BreathRing engine={engine} progress={cal?.progress ?? 0} breathing={running} />
         <div>
           <ol className="text-muted mb-3 flex flex-wrap gap-x-5 text-sm" aria-label="Calibration steps">
-            <li className={phase === 'rest' ? 'text-fg font-bold' : ''}>1 · Rest, 15 s</li>
-            <li className={phase === 'prompt_slow_exhale' ? 'text-fg font-bold' : ''}>2 · One slow breath out, up to 8 s</li>
-            <li className={phase === 'done' ? 'text-ok font-bold' : ''}>3 · Ready</li>
+            <li className={phase === 'settling' ? 'text-fg font-bold' : ''}>1 · Settle, about 30 s</li>
+            <li className={phase === 'rest' ? 'text-fg font-bold' : ''}>2 · Rest, 15 s</li>
+            <li className={phase === 'prompt_slow_exhale' ? 'text-fg font-bold' : ''}>3 · Two slow breaths out</li>
+            <li className={phase === 'done' ? 'text-ok font-bold' : ''}>4 · Ready</li>
           </ol>
           <p className="text-2xl leading-snug" aria-live="polite">
             {guide}
@@ -111,7 +125,7 @@ export function Calibration({ engine, onContinue, onSkip }: Props) {
             }
           >
             <span className="dwell-ring" style={{ ['--dwell' as string]: nav.dwellFor(it.id) }} />
-            {it.id === 'continue' ? 'Open the workbench' : it.id === 'retry' ? 'Try calibration again' : it.id === 'skip' ? 'Use keyboard / dwell instead' : 'Cancel and use keyboard / dwell'}
+            {LABELS[it.id]}
           </button>
         ))}
       </div>

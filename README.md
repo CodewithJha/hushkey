@@ -34,7 +34,7 @@ It turns those signals into switch actions inside a calm on-screen workbench. A 
 flowchart LR
     CAM["Webcam<br/>(user-approved)"] --> SDK["@smartspectra/node-sdk<br/>breathing trace, breathing-rate confidence,<br/>blink detection, talking detection"]
     SDK --> GATE["Signal Quality Gate<br/>confidence, stability, staleness,<br/>camera validation, talking"]
-    GATE --> CAL["Personal Calibration<br/>15 s rest + one slow breath out<br/>cancel restores the previous profile"]
+    GATE --> CAL["Personal Calibration<br/>settle, 15 s rest, two slow breaths out<br/>blinks-only fallback, cancel restores"]
     CAL --> SM["Switch State Machine<br/>slow exhale, held blink, double blink"]
     GATE --> SM
     SM --> WB["Calm Workbench<br/>Next (slow exhale), Select (held or double blink), Back (long blink)<br/>instruments, four workspaces, session-log export"]
@@ -45,7 +45,7 @@ flowchart LR
 1. **Webcam.** The camera starts only after the user chooses to start sensing, and the operating system's camera permission prompt and indicator apply.
 2. **SmartSpectra SDK.** The renderer runs `@smartspectra/node-sdk/renderer`, which sends frames to the native runtime in the Electron main process over the SDK's IPC bridge. Metrics packets are decoded and normalised into plain signal frames.
 3. **Signal Quality Gate.** Breath gestures need breathing-rate confidence of at least 45 out of 100 (the SDK's own stability threshold) and stable samples; blink gestures are judged on their own samples, so they work while the breathing reading is still settling. Each frame is also checked for freshness (a frame older than 2.5 s counts as stale), the SDK's camera validation status, and talking. While the person is talking, breath and blink gestures are suppressed so ordinary speech does not trigger the switch.
-4. **Personal Calibration.** For 15 seconds the app learns the person's resting breath cycle, breath amplitude and natural blink length. Then it asks for one deliberate slow breath out, which tells it which way the trace moves on exhale for this person and camera, and how long their slow exhale is. Thresholds are derived from that person, not from fixed values. Cancel stops calibration in the engine and restores the previous profile when one exists.
+4. **Personal Calibration.** The app first waits until SmartSpectra vouches for the breathing signal, which takes about half a minute. Then for 15 seconds it learns the person's resting breath cycle, breath amplitude and natural blink length. Then it asks for slow breaths out until two of them agree (30 s at most), which tells it which way the trace moves on exhale for this person and camera, and how long their slow exhale is. Thresholds are derived from that person, not from fixed values. If breathing cannot be read, one button sets up a blinks-only switch: the highlight moves by itself every 3 s and a blink selects. Cancel stops calibration in the engine and restores the previous profile when one exists.
 5. **Switch State Machine.** It turns a slow exhale, a held blink, or a double blink into switch actions, with timing guards so natural breathing and natural blinks do not fire it. Live exhale and blink-hold progress drive the workbench instruments.
 6. **Calm Workbench and Fallbacks.** The workbench has four workspaces (Reading, Quick Phrases, Media, Call for Help), always shows the readiness state, and can export the local session log. Dwell selection, keyboard input, and caregiver controls stay available at all times.
 
@@ -55,9 +55,10 @@ flowchart LR
 stateDiagram-v2
     [*] --> Uncalibrated
     Uncalibrated --> Calibrating : user starts calibration
-    Calibrating --> Rest : 15 s resting breath and natural blinks
+    Calibrating --> Rest : breathing signal trusted
     Rest --> PromptSlowExhale : rest phase complete
-    PromptSlowExhale --> Ready : slow breath out recognised
+    PromptSlowExhale --> Ready : two slow breaths out agree
+    Calibrating --> Ready : breathing unreadable, use blinks only
     PromptSlowExhale --> Uncalibrated : not seen clearly, calibrate again
     Calibrating --> Uncalibrated : cancelled
 
@@ -151,7 +152,7 @@ export PRESAGE_API_KEY=your_presage_smartspectra_api_key_here
 npm start
 ```
 
-`npm start` runs the full build and then launches Electron. Give camera consent in the app ("I agree — start the camera") and allow camera access when the system asks, then follow the calibration prompts: sit and breathe normally for 15 seconds, then give one slow breath out when asked. Cancel returns to keyboard / dwell and restores the previous profile when one exists. Choosing "Use keyboard / dwell instead" opens the workbench in Keyboard + Dwell Fallback Mode.
+`npm start` runs the full build and then launches Electron. Give camera consent in the app ("I agree — start the camera") and allow camera access when the system asks, then follow the calibration prompts: sit and breathe as usual for about half a minute while the signal settles, breathe normally for 15 seconds, then give two slow breaths out when asked. Cancel returns to keyboard / dwell and restores the previous profile when one exists. Choosing "Use keyboard / dwell instead" opens the workbench in Keyboard + Dwell Fallback Mode.
 
 The built interface in `dist/renderer/` can also be opened in a normal browser (for example `npx serve dist/renderer`). There it runs in Keyboard + Dwell Fallback Mode, because live sensing needs the Electron bridge and the native SDK.
 

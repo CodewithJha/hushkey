@@ -17,7 +17,7 @@ Assumptions we design for: the person can breathe deliberately and blink deliber
 
 | Input | Meaning | Default rule |
 | --- | --- | --- |
-| Deliberate slow breath out | **Next item** | Exhale in the calibrated "out" direction lasting at least `deliberateExhaleMs` (at least 1.6x the person's resting exhale) with at least 60% of resting amplitude |
+| Deliberate slow breath out | **Next item** | Exhale in the calibrated "out" direction lasting at least `deliberateExhaleMs` (at least 1.5x the person's resting exhale) with at least 60% of resting amplitude |
 | Held blink | **Select** | Eyes closed for at least `heldBlinkMs` (at least 600 ms, or 3x the person's natural blink), then opened |
 | Long blink | **Back** | Eyes closed for 2 s (or `heldBlinkMs` + 1 s if that is longer); fires while still closed |
 | Double blink | **Select** | Two short blinks whose starts are within 700 ms |
@@ -60,17 +60,20 @@ See [CONSENT_AND_PRIVACY.md](CONSENT_AND_PRIVACY.md).
 
 ## 6. Calibration (personal thresholds)
 
-Calibration takes about 23 seconds:
+Calibration takes about a minute:
 
-1. **Rest, 15 s**: "Breathe normally and blink normally." Hushkey learns the resting breath cycle, resting exhale duration, breath amplitude and natural blink duration.
-2. **Prompt, up to 8 s**: "Now take one slow, deliberate breath out." The longest clear segment during the prompt tells Hushkey which way the trace moves when this person breathes out (cameras and posture can invert the trace) and how long their slow exhale is.
+1. **Settle, about 30 s**: the person just sits and breathes. SmartSpectra needs about 30 s of video before it vouches for breathing, so Hushkey waits until the signal has been usable for 3 s (fails after 75 s).
+2. **Rest, 15 s**: "Breathe normally and blink normally." Hushkey learns the resting breath cycle, resting exhale duration, breath amplitude and natural blink duration.
+3. **Prompt, up to 30 s**: "Breathe out slowly, breathe in, then breathe out slowly again." It finishes as soon as two slow exhales agree (each at least 1.6 x the resting one, the shorter at least 0.6 x the longer). Their direction tells Hushkey which way the trace moves when this person breathes out (cameras and posture can invert the trace).
+
+**Blinks only**: if breathing cannot be read, the failed screen offers a profile without breathing. The highlight then moves by itself every 3 s, a blink selects, and eyes shut for 2 s goes back.
 
 Derived thresholds:
 
-- `deliberateExhaleMs = max(1.6 x resting exhale, min(0.75 x prompted slow exhale, 3 x resting exhale))`
+- `deliberateExhaleMs = max(1.5 x resting exhale, min(0.8 x shorter slow exhale, 3 x resting exhale))`
 - `heldBlinkMs = max(600 ms, 3 x natural blink)`
 
-If fewer than three clear breath segments are seen in the rest phase, or the slow exhale is not seen, calibration fails with a plain-language reason and can be retried. Cancel stops calibration in the engine (`hushkey:cancel-calibrate`) and restores the previous profile when one exists. The profile stores derived thresholds only, locally.
+If fewer than three clear breath segments are seen in the rest phase, or two matching slow exhales are not seen, calibration fails with a plain-language reason and can be retried. Cancel stops calibration in the engine (`hushkey:cancel-calibrate`) and restores the previous profile when one exists. The profile stores derived thresholds only, locally.
 
 During calibration and low-signal states the workbench can show an optional local camera alignment preview. The preview is never recorded or saved.
 

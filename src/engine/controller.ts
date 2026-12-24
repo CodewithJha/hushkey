@@ -2,7 +2,7 @@
  * Session controller: wires the signal gate, calibration, switch machine and
  * session logger into one object the Electron main process drives.
  */
-import { Calibration, type CalibrationProfile, type CalibrationStatus } from './calibration';
+import { Calibration, isCollecting, type CalibrationProfile, type CalibrationStatus } from './calibration';
 import { EyeClosure } from './eyeClosure';
 import { SessionLogger } from './sessionLogger';
 import { SignalGate, type GateContext } from './signalGate';
@@ -21,6 +21,8 @@ export interface EngineStatus {
   mode: Mode;
   calibration: CalibrationStatus;
   calibrated: boolean;
+  /** Calibrated without breathing: the UI scans by itself and blinks select. */
+  blinkOnly: boolean;
   sdk: SdkStatus;
   /** Live exhale and blink-hold progress. Timings only; never raw traces. */
   gesture: LiveGesture;
@@ -43,7 +45,7 @@ export interface ControllerOutput {
 export type EngineInput = { t: number } & (
   | { kind: 'start'; profile: CalibrationProfile | null; validation?: number }
   | { kind: 'stop' }
-  | { kind: 'calibrate' }
+  | { kind: 'calibrate'; blinkOnly?: boolean }
   | { kind: 'cancel' }
   | { kind: 'validation'; code: number }
   | { kind: 'fallback'; input: FallbackInput }
@@ -112,8 +114,14 @@ export class HushkeyController {
     return this.status();
   }
 
-  calibrate(): CalibrationStatus {
-    this.onInput?.({ t: this.clock(), kind: 'calibrate' });
+  calibrate(blinkOnly = false): CalibrationStatus {
+    this.onInput?.({ t: this.clock(), kind: 'calibrate', ...(blinkOnly ? { blinkOnly } : {}) });
+    if (blinkOnly) {
+      const before = this.calibration.currentPhase;
+      const done = this.calibration.blinkOnly();
+      this.noteCalibration(before === 'done' ? 'idle' : before, done);
+      return done;
+    }
     const s = this.calibration.start();
     this.logger.record({ kind: 'calibration_start', at: this.clock() });
     return s;
@@ -124,7 +132,7 @@ export class HushkeyController {
     this.onInput?.({ t: this.clock(), kind: 'cancel' });
     const phase = this.calibration.currentPhase;
     const s = this.calibration.cancel();
-    if (phase === 'rest' || phase === 'prompt_slow_exhale' || phase === 'failed') {
+    if (isCollecting(phase) || phase === 'failed') {
       this.logger.record({ kind: 'calibration_cancelled', at: this.clock() });
     }
     return s;
@@ -221,6 +229,7 @@ export class HushkeyController {
       mode: this.mode,
       calibration: this.calibration.status(),
       calibrated: this.profile !== null,
+      blinkOnly: this.profile?.blinkOnly === true,
       sdk: this.sdk,
       gesture: this.machine.live(this.clock()),
     };
@@ -246,8 +255,7 @@ export class HushkeyController {
   }
 
   private isCalibrating(): boolean {
-    const p = this.calibration.currentPhase;
-    return p === 'rest' || p === 'prompt_slow_exhale';
+    return isCollecting(this.calibration.currentPhase);
   }
 
   private context(calibrating: boolean): GateContext {

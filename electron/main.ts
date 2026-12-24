@@ -119,12 +119,13 @@ function registerIpc(): void {
     return { ok: true, value: status };
   });
 
-  ipcMain.handle(IPC.calibrate, () => {
+  ipcMain.handle(IPC.calibrate, (_e, blinkOnly: unknown) => {
     const denied = requireConsent<ReturnType<HushkeyController['calibrate']>>();
     if (denied) return denied;
     if (!controller.status().running) controller.start();
-    const status = controller.calibrate();
-    send(IPC.calibration, status);
+    const status = controller.calibrate(blinkOnly === true);
+    // A blink-only profile is complete at once, with no frame needed to publish or save it.
+    publish({ status: controller.status(), events: [] });
     return { ok: true, value: status };
   });
 

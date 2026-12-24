@@ -41,7 +41,13 @@ export function Instruments({ engine }: Props) {
         >
           <span className="ribbon-fill" style={{ width: exhale * 100 + '%' }} />
         </div>
-        <p className="instrument-note">{gated ? 'Breath input is gated.' : 'Fills as a slow exhale builds toward Next.'}</p>
+        <p className="instrument-note">
+          {engine.status?.blinkOnly
+            ? 'Not used. The highlight moves by itself.'
+            : gated
+              ? 'Breath input is gated.'
+              : 'Fills as a slow exhale builds toward Next.'}
+        </p>
       </div>
 
       <div className="instrument">

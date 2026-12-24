@@ -21,6 +21,9 @@ import { Logo, WORKSPACE_ICONS } from './icons';
 import { loadPhrases, savePhrases } from './phrases';
 import { PhraseEditor } from './PhraseEditor';
 
+/** How long each item stays lit when the screen scans itself. */
+const AUTO_SCAN_MS = 3000;
+
 type View = 'home' | 'reading' | 'phrases' | 'media' | 'help';
 
 const WORKSPACES: Array<{ id: Exclude<View, 'home'>; name: string; blurb: string }> = [
@@ -193,8 +196,20 @@ export function Workbench({ engine, onRecalibrate }: Props) {
     }
   }, [view, goHome, say, playing, stopSound, volume, triggerHelp, group, phrases, toGroups]);
 
+  // With blinks only, the screen scans itself. It holds still while the eyes are shut,
+  // so the item chosen is the one that was lit when they closed.
+  const autoScan =
+    engine.usingCamera &&
+    engine.status?.blinkOnly === true &&
+    engine.status.readiness === 'ready' &&
+    !caregiverOpen &&
+    !engine.pausedByCaregiver &&
+    !helpActive;
+
   const nav = useSwitchNav({
     items,
+    autoMs: autoScan ? AUTO_SCAN_MS : undefined,
+    hold: autoScan && engine.status!.gesture.blinkHeldMs > 0,
     enabled: !caregiverOpen && !engine.pausedByCaregiver && !helpActive,
     onBack: view === 'home' || helpActive ? undefined : group !== null ? toGroups : goHome,
     screen: view + '/' + (group ?? ''),
@@ -325,7 +340,9 @@ export function Workbench({ engine, onRecalibrate }: Props) {
             <p className="text-muted text-center text-sm">
               {engine.pausedByCaregiver
                 ? 'Paused by caregiver. Keyboard, dwell, click, breath and blink wait until resume.'
-                : engine.usingCamera
+                : engine.usingCamera && engine.status?.blinkOnly
+                  ? 'Blinks only: the highlight moves by itself. Held or double blink: select. Eyes shut for 2 seconds: back.'
+                  : engine.usingCamera
                   ? 'Slow breath out: next item. Held or double blink: select. Eyes shut for 2 seconds: back. The ribbons above show progress.'
                   : 'No live signal is shown because no camera is running. Tab, arrows, Enter, Space and dwell still work.'}
             </p>

@@ -7,7 +7,7 @@ describe('controller cancel and stale signal', () => {
     const c = new HushkeyController(() => 1000);
     c.start();
     c.calibrate();
-    expect(c.status().calibration.phase).toBe('rest');
+    expect(c.status().calibration.phase).toBe('settling');
     expect(c.status().readiness).toBe('calibrating');
     const s = c.cancelCalibration();
     expect(s.phase).toBe('idle');

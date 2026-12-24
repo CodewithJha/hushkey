@@ -70,7 +70,8 @@ export interface HushkeyApi {
   requestCamera(): Promise<boolean>;
   start(): Promise<Result<EngineStatus>>;
   stop(): Promise<Result<EngineStatus>>;
-  calibrate(): Promise<Result<CalibrationStatus>>;
+  /** Pass true to skip breathing and switch with blinks only. */
+  calibrate(blinkOnly?: boolean): Promise<Result<CalibrationStatus>>;
   cancelCalibrate(): Promise<Result<CalibrationStatus>>;
   fallback(input: FallbackInput): Promise<Result<SwitchEvent[]>>;
   setMode(mode: Mode): Promise<Result<EngineStatus>>;

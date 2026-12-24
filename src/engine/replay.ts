@@ -43,7 +43,7 @@ export function applyInput(c: HushkeyController, input: EngineInput): SwitchEven
       c.stop();
       return [];
     case 'calibrate':
-      c.calibrate();
+      c.calibrate(input.blinkOnly);
       return [];
     case 'cancel':
       c.cancelCalibration();

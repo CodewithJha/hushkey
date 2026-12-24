@@ -58,7 +58,7 @@ This follows the official SmartSpectra Electron integration used by the SDK: the
 | `signalGate.ts` | Confidence/stability/validation gating, talking hold, stale detection, readiness |
 | `breathSegmenter.ts` | Splits the breathing trace into inhale/exhale segments with smoothing and hysteresis |
 | `blinkTracker.ts` | Turns blink detections into blinks with durations and live held time |
-| `calibration.ts` | 15 s rest + slow-exhale prompt; personal thresholds and exhale direction |
+| `calibration.ts` | waits for the breathing signal, 15 s rest, two agreeing slow exhales; blinks-only fallback |
 | `switchMachine.ts` | Slow exhale -> NEXT_ITEM; held/double blink -> SELECT; dwell/keyboard/caregiver fallbacks; cooldown |
 | `sessionLogger.ts` | Privacy-safe event log, JSON and Markdown export |
 | `controller.ts` | Wires everything into one session object with modes |

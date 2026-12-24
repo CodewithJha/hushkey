@@ -150,7 +150,7 @@ export class SwitchMachine {
       this.backFiredForClosure = false;
     }
 
-    if (frame.breathUsable && this.profile) {
+    if (frame.breathUsable && this.profile && !this.profile.blinkOnly) {
       for (const p of frame.breathTrace) {
         const finished = this.segmenter.push(p);
         if (finished) this.exhaleFiredForSegment = null;

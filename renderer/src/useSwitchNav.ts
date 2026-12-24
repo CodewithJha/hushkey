@@ -20,6 +20,10 @@ export interface SwitchNavOptions {
   blocked?: boolean;
   /** Names the list on screen; scanning starts from the top when it changes. */
   screen?: string;
+  /** Move on by itself this often, for a person with one switch (blinks). */
+  autoMs?: number;
+  /** Stay on the lit item for now, e.g. while the eyes are shut. */
+  hold?: boolean;
 }
 
 export interface ItemProps {
@@ -38,7 +42,7 @@ export interface ItemProps {
  *  - prev(): move focus back (Shift+Tab, ArrowLeft/Up)
  *  - select(): activate the focused item (held blink, Enter, Space, dwell)
  */
-export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, event, blocked = false, screen }: SwitchNavOptions) {
+export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, event, blocked = false, screen, autoMs, hold = false }: SwitchNavOptions) {
   const [index, setIndex] = useState(0);
   const [dwell, setDwell] = useState(0);
   const itemsRef = useRef(items);
@@ -66,6 +70,17 @@ export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, ev
     const n = itemsRef.current.length;
     if (n) setIndex((i) => (i - 1 + n) % n);
   }, []);
+  // Holding must not restart the timer, or frequent natural blinks would stall the scan.
+  const holdRef = useRef(hold);
+  holdRef.current = hold;
+  useEffect(() => {
+    if (!autoMs) return;
+    const timer = window.setInterval(() => {
+      if (!holdRef.current) next();
+    }, autoMs);
+    return () => window.clearInterval(timer);
+  }, [autoMs, index, screen, next]);
+
   const focusId = useCallback((id: string) => {
     const i = itemsRef.current.findIndex((it) => it.id === id);
     if (i >= 0) setIndex(i);

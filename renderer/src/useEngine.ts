@@ -30,7 +30,7 @@ export interface Engine {
   previewStream: MediaStream | null;
   grantConsent(): Promise<boolean>;
   useFallback(): void;
-  startCalibration(): Promise<void>;
+  startCalibration(blinkOnly?: boolean): Promise<void>;
   cancelCalibration(): Promise<void>;
   setPaused(paused: boolean): Promise<void>;
   revokeConsent(): Promise<void>;
@@ -137,10 +137,10 @@ export function useEngine(): Engine {
     setUsingCamera(false);
   }, []);
 
-  const startCalibration = useCallback(async () => {
+  const startCalibration = useCallback(async (blinkOnly?: boolean) => {
     if (!bridge) return;
     try {
-      const r = await bridge.calibrate();
+      const r = await bridge.calibrate(blinkOnly);
       if (r.ok) setCalibration(r.value);
       else setError(r.error);
     } catch (e) {

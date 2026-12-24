@@ -22,8 +22,8 @@ const STAGES = [
   {
     id: 'cal',
     n: '04',
-    title: '15s personal calibration',
-    body: 'The person breathes and blinks normally for 15 seconds, then gives one slow breath out. Thresholds come from that person, not from a fixed default.',
+    title: 'Personal calibration',
+    body: 'The app waits for a trusted breathing signal, learns 15 seconds of normal breathing and blinking, then two slow breaths out. Thresholds come from that person, not from a fixed default.',
   },
   {
     id: 'switch',

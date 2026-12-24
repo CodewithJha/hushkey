@@ -23,7 +23,7 @@ export interface SwitchEvent {
   at: number;
 }
 
-export type CalibrationPhase = 'idle' | 'rest' | 'prompt_slow_exhale' | 'done' | 'failed';
+export type CalibrationPhase = 'idle' | 'settling' | 'rest' | 'prompt_slow_exhale' | 'done' | 'failed';
 
 export interface CalibrationStatus {
   phase: CalibrationPhase;
@@ -60,6 +60,7 @@ export interface EngineStatus {
   mode: Mode;
   calibration: CalibrationStatus;
   calibrated: boolean;
+  blinkOnly: boolean;
   sdk: SdkStatus;
   gesture: LiveGesture;
 }
@@ -89,7 +90,7 @@ export interface HushkeyApi {
   requestCamera(): Promise<boolean>;
   start(): Promise<Result<EngineStatus>>;
   stop(): Promise<Result<EngineStatus>>;
-  calibrate(): Promise<Result<CalibrationStatus>>;
+  calibrate(blinkOnly?: boolean): Promise<Result<CalibrationStatus>>;
   cancelCalibrate(): Promise<Result<CalibrationStatus>>;
   fallback(input: { kind: FallbackKind; action: SwitchAction }): Promise<Result<SwitchEvent[]>>;
   setMode(mode: Mode): Promise<Result<EngineStatus>>;

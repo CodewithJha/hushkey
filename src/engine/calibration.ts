@@ -1,18 +1,30 @@
 /**
  * Personal calibration.
  *
+ * Phase 0 (settling): SmartSpectra needs about 30 s of video before it vouches
+ * for the breathing signal, so wait for that instead of failing early.
  * Phase 1 (rest, 15 s): learn the resting breath cycle, breath amplitude and
  * natural blink duration.
- * Phase 2 (prompt, up to 8 s): the person is asked for one deliberate slow
- * breath out. The direction the trace moves during that exhale tells us which
- * way "out" is for this person and camera, and how long their slow exhale is.
+ * Phase 2 (prompt, up to 30 s): the person gives slow breaths out until two of
+ * them agree. Their direction tells us which way "out" is for this person and
+ * camera, and their length how long a slow exhale is.
+ *
+ * If breathing cannot be read at all, a blink-only profile keeps the switch
+ * usable: the screen moves by itself and blinks select.
  */
 import type { ExhaleDirection, GatedFrame } from './types';
 import { BreathSegmenter, type BreathSegment } from './breathSegmenter';
 import { BlinkTracker, type BlinkEvent } from './blinkTracker';
 
+export const SETTLE_TIMEOUT_MS = 75_000;
+/** The breathing signal must stay usable this long before rest begins. */
+export const SETTLE_HOLD_MS = 3_000;
 export const REST_PHASE_MS = 15_000;
-export const PROMPT_PHASE_MS = 8_000;
+export const PROMPT_PHASE_MS = 30_000;
+/** A calibration exhale must be this much longer than a resting one. */
+const SLOW_FACTOR = 1.6;
+/** Two exhales agree when the shorter is at least this share of the longer. */
+const AGREE_RATIO = 0.6;
 
 export interface CalibrationProfile {
   version: 1;
@@ -35,9 +47,11 @@ export interface CalibrationProfile {
   heldBlinkMs: number;
   restSamples: number;
   blinkSamples: number;
+  /** Breathing could not be read: blinks only, and the screen moves by itself. */
+  blinkOnly?: boolean;
 }
 
-export type CalibrationPhase = 'idle' | 'rest' | 'prompt_slow_exhale' | 'done' | 'failed';
+export type CalibrationPhase = 'idle' | 'settling' | 'rest' | 'prompt_slow_exhale' | 'done' | 'failed';
 
 export interface CalibrationStatus {
   phase: CalibrationPhase;
@@ -55,12 +69,17 @@ export function median(values: number[]): number {
   return s.length % 2 === 1 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 }
 
+/** True while calibration is collecting samples. */
+export const isCollecting = (phase: CalibrationPhase): boolean =>
+  phase === 'settling' || phase === 'rest' || phase === 'prompt_slow_exhale';
+
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 export class Calibration {
   private phase: CalibrationPhase = 'idle';
   private startedAt = 0;
   private promptStartedAt = 0;
+  private usableSince: number | null = null;
   private segmenter = new BreathSegmenter();
   private blinkTracker = new BlinkTracker();
   private restSegments: BreathSegment[] = [];
@@ -80,7 +99,8 @@ export class Calibration {
   }
 
   start(): CalibrationStatus {
-    this.phase = 'rest';
+    this.phase = 'settling';
+    this.usableSince = null;
     this.startedAt = this.clock();
     this.now = this.startedAt;
     this.segmenter = new BreathSegmenter();
@@ -97,7 +117,7 @@ export class Calibration {
   /** Remember a profile loaded from disk so a later cancel can restore it. */
   adopt(profile: CalibrationProfile | null): void {
     this.completed = profile ?? undefined;
-    if (profile && this.phase !== 'rest' && this.phase !== 'prompt_slow_exhale') {
+    if (profile && !isCollecting(this.phase)) {
       this.profile = profile;
       this.phase = 'done';
       this.failure = undefined;
@@ -109,7 +129,7 @@ export class Calibration {
    * profile when one exists, otherwise returns to idle.
    */
   cancel(): CalibrationStatus {
-    if (this.phase === 'rest' || this.phase === 'prompt_slow_exhale' || this.phase === 'failed') {
+    if (isCollecting(this.phase) || this.phase === 'failed') {
       this.profile = this.completed;
       this.phase = this.completed ? 'done' : 'idle';
       this.failure = undefined;
@@ -123,9 +143,14 @@ export class Calibration {
   /** Feed a gated frame. Only usable samples are learned from. */
   push(frame: GatedFrame): CalibrationStatus {
     this.now = frame.receivedAt;
-    if (this.phase !== 'rest' && this.phase !== 'prompt_slow_exhale') return this.status();
+    if (!isCollecting(this.phase)) return this.status();
 
-    if (frame.breathUsable) {
+    if (this.phase === 'settling') {
+      // Quality is 'none' until the SDK has reported a confidence at all.
+      const settled = frame.breathUsable && (frame.quality === 'fair' || frame.quality === 'good');
+      this.usableSince = settled ? (this.usableSince ?? frame.receivedAt) : null;
+    }
+    if (frame.breathUsable && this.phase !== 'settling') {
       for (const p of frame.breathTrace) {
         if (this.phase === 'rest') this.restSamples++;
         const seg = this.segmenter.push(p);
@@ -135,7 +160,7 @@ export class Calibration {
     if (frame.blinkUsable) {
       for (const b of frame.blink) {
         const ev = this.blinkTracker.push(b);
-        if (ev && this.phase === 'rest') this.blinks.push(ev);
+        if (ev && this.phase !== 'prompt_slow_exhale') this.blinks.push(ev);
       }
     }
     return this.tick(frame.receivedAt);
@@ -144,13 +169,23 @@ export class Calibration {
   /** Advance time without a frame (e.g. from a timer). */
   tick(now: number): CalibrationStatus {
     this.now = now;
-    if (this.phase === 'rest' && now - this.startedAt >= REST_PHASE_MS) {
+    if (this.phase === 'settling') {
+      if (this.usableSince !== null && now - this.usableSince >= SETTLE_HOLD_MS) {
+        this.phase = 'rest';
+        this.startedAt = now;
+      } else if (now - this.startedAt >= SETTLE_TIMEOUT_MS) {
+        return this.fail('Your breathing could not be read. Bring your upper chest into view in good light, or use blinks only.');
+      }
+    } else if (this.phase === 'rest' && now - this.startedAt >= REST_PHASE_MS) {
       const check = this.checkRest();
       if (check) return this.fail(check);
       this.phase = 'prompt_slow_exhale';
       this.promptStartedAt = now;
-    } else if (this.phase === 'prompt_slow_exhale' && now - this.promptStartedAt >= PROMPT_PHASE_MS) {
-      this.finishPrompt();
+    } else if (this.phase === 'prompt_slow_exhale') {
+      if (!this.finishPrompt() && now - this.promptStartedAt >= PROMPT_PHASE_MS) {
+        for (const seg of this.segmenter.flush()) this.promptSegments.push(seg);
+        if (!this.finishPrompt()) return this.fail('Two matching slow breaths out were not seen. Please calibrate again.');
+      }
     }
     return this.status();
   }
@@ -162,13 +197,18 @@ export class Calibration {
       case 'idle':
         message = 'Not calibrated yet.';
         break;
+      case 'settling':
+        // About half a minute is normal; the bar waits just short of full.
+        progress = clamp((this.now - this.startedAt) / 33_000, 0, 0.95);
+        message = 'Reading your breathing. This takes about half a minute.';
+        break;
       case 'rest':
         progress = clamp((this.now - this.startedAt) / REST_PHASE_MS, 0, 1);
         message = 'Breathe normally and blink normally for 15 seconds.';
         break;
       case 'prompt_slow_exhale':
         progress = clamp((this.now - this.promptStartedAt) / PROMPT_PHASE_MS, 0, 1);
-        message = 'Now take one slow, deliberate breath out.';
+        message = 'Breathe out slowly, breathe in, then breathe out slowly again.';
         break;
       case 'done':
         progress = 1;
@@ -196,49 +236,72 @@ export class Calibration {
     return null;
   }
 
-  private finishPrompt(): void {
-    for (const seg of this.segmenter.flush()) this.promptSegments.push(seg);
+  /** Completes calibration once two slow exhales agree. */
+  private finishPrompt(): boolean {
+    const amplitude = median(this.restSegments.map((s) => s.amplitude));
+    const restHalf = median(this.restSegments.map((s) => s.durationMs));
+    const resting = (dir: ExhaleDirection): number => {
+      const same = this.restSegments.filter((s) => s.direction === dir).map((s) => s.durationMs);
+      return same.length > 0 ? median(same) : restHalf;
+    };
+    const slow = this.promptSegments.filter(
+      (s) => s.amplitude >= amplitude * 0.6 && s.durationMs >= resting(s.direction) * SLOW_FACTOR,
+    );
+    // Someone may also breathe in slowly; breathing out is the longer of the two.
+    const mean = (list: BreathSegment[]): number => list.reduce((a, s) => a + s.durationMs, 0) / (list.length || 1);
+    const rising = slow.filter((s) => s.direction === 'rising');
+    const falling = slow.filter((s) => s.direction === 'falling');
+    const exhales = mean(rising) > mean(falling) ? rising : falling;
+    const last = exhales.at(-1);
+    const match = exhales
+      .slice(0, -1)
+      .find((s) => Math.min(s.durationMs, last!.durationMs) >= Math.max(s.durationMs, last!.durationMs) * AGREE_RATIO);
+    if (!last || !match) return false;
 
-    const restAmps = this.restSegments.map((s) => s.amplitude);
-    const breathAmplitude = median(restAmps);
-    const candidates = this.promptSegments.filter((s) => s.amplitude >= breathAmplitude * 0.6);
-    if (candidates.length === 0) {
-      this.fail('The slow breath out was not seen clearly. Please calibrate again.');
-      return;
-    }
-    const slow = candidates.reduce((a, b) => (b.durationMs > a.durationMs ? b : a));
-
-    const durations = this.restSegments.map((s) => s.durationMs);
-    const restingHalfMs = median(durations);
     const cycles: number[] = [];
     for (let i = 1; i < this.restSegments.length; i++) {
       cycles.push(this.restSegments[i]!.endT - this.restSegments[i - 1]!.endT + this.restSegments[i - 1]!.durationMs);
     }
-    const restingCycleMs = cycles.length > 0 ? median(cycles) : restingHalfMs * 2;
+    const restingExhaleMs = resting(last.direction);
+    const shorter = Math.min(last.durationMs, match.durationMs);
+    this.complete({
+      restingCycleMs: Math.round(cycles.length > 0 ? median(cycles) : restHalf * 2),
+      restingExhaleMs: Math.round(restingExhaleMs),
+      breathAmplitude: amplitude,
+      exhaleDirection: last.direction,
+      slowExhaleMs: Math.round(mean([last, match])),
+      deliberateExhaleMs: Math.round(Math.max(restingExhaleMs * 1.5, Math.min(shorter * 0.8, restingExhaleMs * 3))),
+      restSamples: this.restSamples,
+    });
+    return true;
+  }
 
-    const exhaleDirection: ExhaleDirection = slow.direction;
-    const restExhales = this.restSegments.filter((s) => s.direction === exhaleDirection).map((s) => s.durationMs);
-    const restingExhaleMs = restExhales.length > 0 ? median(restExhales) : restingHalfMs;
+  /** Skip breathing altogether and switch with blinks while the screen scans itself. */
+  blinkOnly(): CalibrationStatus {
+    this.failure = undefined;
+    this.complete({
+      restingCycleMs: 0,
+      restingExhaleMs: 0,
+      breathAmplitude: 0,
+      exhaleDirection: 'falling',
+      slowExhaleMs: 0,
+      deliberateExhaleMs: 0,
+      restSamples: 0,
+      blinkOnly: true,
+    });
+    return this.status();
+  }
 
-    const naturalBlinks = this.blinks.map((b) => b.durationMs).filter((d) => d >= 40 && d <= 500);
-    const naturalBlinkMs = naturalBlinks.length > 0 ? median(naturalBlinks) : 150;
-
-    const deliberateExhaleMs = Math.max(restingExhaleMs * 1.6, Math.min(slow.durationMs * 0.75, restingExhaleMs * 3));
-    const heldBlinkMs = Math.max(600, naturalBlinkMs * 3);
-
+  private complete(breath: Omit<CalibrationProfile, 'version' | 'createdAt' | 'naturalBlinkMs' | 'heldBlinkMs' | 'blinkSamples'>): void {
+    const natural = this.blinks.map((b) => b.durationMs).filter((d) => d >= 40 && d <= 500);
+    const naturalBlinkMs = natural.length > 0 ? median(natural) : 150;
     this.profile = {
       version: 1,
       createdAt: this.clock(),
-      restingCycleMs: Math.round(restingCycleMs),
-      restingExhaleMs: Math.round(restingExhaleMs),
-      breathAmplitude,
-      exhaleDirection,
-      slowExhaleMs: Math.round(slow.durationMs),
-      deliberateExhaleMs: Math.round(deliberateExhaleMs),
+      ...breath,
       naturalBlinkMs: Math.round(naturalBlinkMs),
-      heldBlinkMs: Math.round(heldBlinkMs),
-      restSamples: this.restSamples,
-      blinkSamples: naturalBlinks.length,
+      heldBlinkMs: Math.round(Math.max(600, naturalBlinkMs * 3)),
+      blinkSamples: natural.length,
     };
     this.completed = this.profile;
     this.phase = 'done';

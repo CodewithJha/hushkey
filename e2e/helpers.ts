@@ -113,7 +113,7 @@ export async function installDesktopBridge(page: Page, options: DesktopMockOptio
       paused,
       readiness: paused
         ? 'paused'
-        : calibration.phase === 'rest' || calibration.phase === 'prompt_slow_exhale'
+        : calibration.phase === 'settling' || calibration.phase === 'rest' || calibration.phase === 'prompt_slow_exhale'
           ? 'calibrating'
           : (cfg.readiness ?? 'uncalibrated'),
       quality: cfg.quality ?? 'good',
@@ -122,6 +122,7 @@ export async function installDesktopBridge(page: Page, options: DesktopMockOptio
       mode: 'reading',
       calibration,
       calibrated: cfg.readiness === 'ready',
+      blinkOnly: false,
       sdk: {
         loaded: true,
         version: '3.5.0',
