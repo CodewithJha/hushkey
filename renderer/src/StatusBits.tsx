@@ -3,7 +3,7 @@ import type { Engine } from './useEngine';
 export type DisplayState = 'fallback' | 'calibrating' | 'ready' | 'blink_only' | 'low_signal' | 'talking' | 'paused' | 'uncalibrated';
 
 export function displayState(engine: Engine): DisplayState {
-  if (engine.pausedByCaregiver || engine.status?.readiness === 'paused') return 'paused';
+  if (engine.pausedByCaregiver) return 'paused';
   if (!engine.usingCamera) return 'fallback';
   if (engine.status?.talking) return 'talking';
   const r = engine.status?.readiness;

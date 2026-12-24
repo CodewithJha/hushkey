@@ -179,15 +179,6 @@ export function Workbench({ engine, onRecalibrate }: Props) {
     blocked: engine.pausedByCaregiver,
   });
 
-  const lastPause = useRef(engine.lastEvent);
-  useEffect(() => {
-    const e = engine.lastEvent;
-    if (!e || lastPause.current === e) return;
-    lastPause.current = e;
-    if (e.action === 'PAUSE' && !engine.pausedByCaregiver) void engine.setPaused(true);
-    if (e.action === 'RESUME' && (!engine.pausedByCaregiver || e.source === 'caregiver')) void engine.setPaused(false);
-  }, [engine.lastEvent]);
-
   useEffect(() => {
     if (playing && sound.current) {
       sound.current.stop();

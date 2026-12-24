@@ -76,7 +76,8 @@ export function useEngine(): Engine {
       bridge.onStatus((s) => {
         setStatus(s);
         setCalibration(s.calibration);
-        setPausedState(s.paused || s.readiness === 'paused');
+        // Not readiness: a stopped camera also reads 'paused', and that must not lock keyboard and dwell.
+        setPausedState(s.paused);
       }),
       bridge.onCalibration((c) => setCalibration(c)),
       bridge.onAction((e) => setLastEvent(e)),
