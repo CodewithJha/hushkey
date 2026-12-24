@@ -107,7 +107,9 @@ The engine in [`src/engine/`](src/engine) is plain TypeScript with no DOM, so re
 
 ## Run the desktop app
 
-You need Node.js 22.12 or newer (the tests need 22.22.2+, 24.15+ or 26), a webcam and a Presage API key. Live sensing runs only in the desktop app: browsers and the hosted site cannot run the native SDK, and never invent camera signals.
+**Download:** get the Mac (Apple Silicon) or Windows (x64) build from the [latest release](https://github.com/CodewithJha/hushkey/releases/latest), then paste your Presage API key into the first screen. The builds are unsigned, so see [Packaged builds](#packaged-builds) for the first launch.
+
+To run from source instead, you need Node.js 22.12 or newer (the tests need 22.22.2+, 24.15+ or 26), a webcam and a Presage API key. Live sensing runs only in the desktop app: browsers and the hosted site cannot run the native SDK, and never invent camera signals.
 
 ```bash
 git clone https://github.com/CodewithJha/hushkey.git
