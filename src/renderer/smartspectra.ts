@@ -80,7 +80,7 @@ export class HushkeyCamera {
     if (!config) return 'No Presage API key yet. Add it on the first screen, or use keyboard / dwell.';
     const state = await api.getState();
     if (!state.sdk.loaded) return state.sdk.error ?? 'SmartSpectra SDK not loaded.';
-    if (!(await api.requestCamera())) return 'Camera access is off in system settings.';
+    if (!(await api.requestCamera())) return 'Camera access is off. Turn it on in System Settings > Privacy & Security > Camera, then quit and reopen Hushkey.';
 
     await this.stop();
     try {
