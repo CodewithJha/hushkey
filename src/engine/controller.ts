@@ -39,7 +39,20 @@ export interface ControllerOutput {
   gated: GatedFrame | null;
 }
 
+/** Everything that can change the engine's mind, stamped with when it arrived. */
+export type EngineInput = { t: number } & (
+  | { kind: 'start'; profile: CalibrationProfile | null; validation?: number }
+  | { kind: 'stop' }
+  | { kind: 'calibrate' }
+  | { kind: 'cancel' }
+  | { kind: 'validation'; code: number }
+  | { kind: 'fallback'; input: FallbackInput }
+  | { kind: 'frame'; frame: SignalFrame }
+);
+
 export class HushkeyController {
+  /** Set to record a session; see replay.ts. */
+  onInput: ((input: EngineInput) => void) | null = null;
   readonly logger = new SessionLogger();
   private readonly gate = new SignalGate();
   private readonly calibration: Calibration;
@@ -84,6 +97,8 @@ export class HushkeyController {
       this.gate.reset();
       this.eyes = new EyeClosure();
       this.logger.record({ kind: 'session_start', at: this.clock() });
+      const validation = this.validationCode === undefined ? {} : { validation: this.validationCode };
+      this.onInput?.({ t: this.clock(), kind: 'start', profile: this.profile, ...validation });
     }
     return this.status();
   }
@@ -92,11 +107,13 @@ export class HushkeyController {
     if (this.running) {
       this.running = false;
       this.logger.record({ kind: 'session_stop', at: this.clock() });
+      this.onInput?.({ t: this.clock(), kind: 'stop' });
     }
     return this.status();
   }
 
   calibrate(): CalibrationStatus {
+    this.onInput?.({ t: this.clock(), kind: 'calibrate' });
     const s = this.calibration.start();
     this.logger.record({ kind: 'calibration_start', at: this.clock() });
     return s;
@@ -104,6 +121,7 @@ export class HushkeyController {
 
   /** Stop calibration and restore the previous profile, if any. */
   cancelCalibration(): CalibrationStatus {
+    this.onInput?.({ t: this.clock(), kind: 'cancel' });
     const phase = this.calibration.currentPhase;
     const s = this.calibration.cancel();
     if (phase === 'rest' || phase === 'prompt_slow_exhale' || phase === 'failed') {
@@ -113,11 +131,13 @@ export class HushkeyController {
   }
 
   setValidation(code: number): void {
+    if (this.running && code !== this.validationCode) this.onInput?.({ t: this.clock(), kind: 'validation', code });
     this.validationCode = code;
   }
 
   frame(frame: SignalFrame): ControllerOutput {
     if (!this.running) return { status: this.status(), events: [], gated: null };
+    this.onInput?.({ t: this.clock(), kind: 'frame', frame });
     const calibrating = this.isCalibrating();
     const gated = this.gate.process(this.eyes.apply(frame), this.context(calibrating));
     this.lastGated = gated;
@@ -151,6 +171,7 @@ export class HushkeyController {
 
   fallback(input: FallbackInput): ControllerOutput {
     const now = this.clock();
+    this.onInput?.({ t: now, kind: 'fallback', input });
     const events: SwitchEvent[] = [];
     if (input.action === 'PAUSE') this.paused = true;
     if (input.action === 'RESUME') this.paused = false;

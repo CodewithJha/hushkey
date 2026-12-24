@@ -155,6 +155,17 @@ npm start
 
 The built interface in `dist/renderer/` can also be opened in a normal browser (for example `npx serve dist/renderer`). There it runs in Keyboard + Dwell Fallback Mode, because live sensing needs the Electron bridge and the native SDK.
 
+### Record and replay a session
+
+To tune or debug the switch, the app can save the numbers the engine receives (no video, no images) and run them through the same engine again:
+
+```bash
+HUSHKEY_RECORD=recordings/session.jsonl npm start
+npm run replay -- recordings/session.jsonl
+```
+
+The replay prints how often each signal was usable, every eye closure it saw, what it held back and each action with its time. Recording is off unless you set the variable.
+
 ### Checks and builds
 
 ```bash

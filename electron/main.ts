@@ -8,6 +8,7 @@
  * reach the engine, and frames are never stored.
  */
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, systemPreferences } from 'electron';
+import { appendFileSync, mkdirSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { loadDotEnv } from './env';
@@ -24,6 +25,14 @@ import { startStatusBridge } from './statusBridge';
 loadDotEnv({ execDir: path.dirname(process.execPath) });
 
 const controller = new HushkeyController();
+
+// Off unless asked for: writes the engine's numeric inputs for `npm run replay`.
+const recordTo = process.env.HUSHKEY_RECORD;
+if (recordTo) {
+  mkdirSync(path.dirname(path.resolve(recordTo)), { recursive: true });
+  console.log('Recording derived signal numbers (no video) to ' + path.resolve(recordTo));
+  controller.onInput = (input) => appendFileSync(recordTo, JSON.stringify(input) + '\n');
+}
 let win: BrowserWindow | null = null;
 let consent: ConsentRecord = { granted: false, decidedAt: null, textVersion: CONSENT_TEXT_VERSION };
 let bridgeUrl: string | null = null;
