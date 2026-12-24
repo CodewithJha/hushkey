@@ -271,8 +271,18 @@ export function Simulator() {
     else activate('back', how);
   };
 
-  const live = useRef({ tryGesture, fireSelect, activate, push, items, view, paused, switchOpen, help });
-  live.current = { tryGesture, fireSelect, activate, push, items, view, paused, switchOpen, help };
+  const live = useRef({ tryGesture, fireSelect, activate, push, items, view, paused, switchOpen, help, caregiverOpen });
+  live.current = { tryGesture, fireSelect, activate, push, items, view, paused, switchOpen, help, caregiverOpen };
+
+  // As in the app: when breathing cannot be read for 5 s, the highlight moves by itself every 3 s.
+  useEffect(() => {
+    if (!lowLight || paused || help) return;
+    let timer = window.setTimeout(function step() {
+      if (!blinkBusy.current) setFocus((f) => (f + 1) % live.current.items.length);
+      timer = window.setTimeout(step, 3000);
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [lowLight, paused, help, view]);
 
   const runBack = () => {
     if (blinkBusy.current) return;
@@ -349,7 +359,9 @@ export function Simulator() {
       const rect = root.getBoundingClientRect();
       const visible = rect.bottom > 80 && rect.top < window.innerHeight - 80;
       const typing = active instanceof HTMLElement && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
-      if (typing) return;
+      // The caregiver panel and the rest of the page keep their own keys.
+      const outsideControl = !inside && active instanceof HTMLElement && !!active.closest('a, button');
+      if (typing || outsideControl || live.current.caregiverOpen) return;
       if (!inside && !visible && e.key !== 'Escape') return;
       if (e.key === ' ' || e.code === 'Space') {
         e.preventDefault();
@@ -554,7 +566,11 @@ export function Simulator() {
           {!gesturesOpen && (
             <p className="gate-note" role="status">
               {blockedReason()}{' '}
-              {paused ? 'Resume from the caregiver panel to continue.' : 'Tab, dwell, click and caregiver controls still work.'}
+              {paused
+                ? 'Resume from the caregiver panel to continue.'
+                : lowLight
+                  ? 'The highlight moves by itself after a few seconds.'
+                  : 'Tab, dwell, click and caregiver controls still work.'}
             </p>
           )}
         </div>
@@ -683,6 +699,7 @@ export function Simulator() {
               <button
                 type="button"
                 className="btn btn-breath"
+                autoFocus
                 onClick={() => {
                   setPaused(false);
                   setCaregiverOpen(false);

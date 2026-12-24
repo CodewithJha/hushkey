@@ -157,7 +157,7 @@ At startup `electron/env.ts` loads `.env` (working directory, app root, the exec
 
 ## UI (`renderer/`, React + Vite)
 
-Four screens: consent (`ConsentGate`), calibration (`Calibration`), practice (`Practice`) and the workbench (`Workbench`: Reading, Quick Phrases, Media, Call for Help, caregiver panel with session-log export). `LiveSignal` and `Instruments` show the live breathing wave, eye openness and signal quality from the SDK; `Feedback` plays the gesture ticks. It talks to `window.hushkey` and starts `window.HushkeyCamera` after consent. Cancel calibration calls `hushkey:cancel-calibrate`. Without the Electron bridge (plain browser) it runs in Keyboard + Dwell Fallback Mode and shows no simulated signals. Export in that mode downloads a local UI event log. `useSwitchNav` gives every screen the same switch, keyboard and dwell behaviour.
+Four screens: consent (`ConsentGate`), calibration (`Calibration`), practice (`Practice`) and the workbench (`Workbench`: Reading, Quick Phrases, Media, Call for Help, caregiver panel with session-log export). `LiveSignal` and `Instruments` show the live breathing wave, eye openness and signal quality from the SDK; `Feedback` plays the gesture ticks. It talks to `window.hushkey` and starts `window.HushkeyCamera` after consent. Cancel calibration calls `hushkey:cancel-calibrate`. Without the Electron bridge (plain browser) it runs in Keyboard + Dwell Fallback Mode and shows no simulated signals. Export in that mode downloads a local UI event log. `useSwitchNav` gives every screen the same switch, keyboard and dwell behaviour; dwell starts only when the pointer moves, so content appearing under a resting cursor is not pressed.
 
 ## Showcase site (`site/`, React + Vite)
 

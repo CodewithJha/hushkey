@@ -9,7 +9,7 @@ const TILES = ['Sun', 'Moon', 'Star'];
 
 /** A safe place to try the three gestures before anything real is on screen. */
 export function Practice({ engine, onDone }: { engine: Engine; onDone: () => void }) {
-  const blinkOnly = engine.status?.blinkOnly === true;
+  const { autoScan } = engine;
   const [done, setDone] = useState<Partial<Record<SwitchAction, boolean>>>({});
   const [picked, setPicked] = useState<string | null>(null);
   const items = [
@@ -20,8 +20,8 @@ export function Practice({ engine, onDone }: { engine: Engine; onDone: () => voi
     items,
     report: engine.reportFallback,
     event: engine.lastEvent,
-    autoMs: blinkOnly ? 3000 : undefined,
-    hold: blinkOnly && (engine.status?.gesture.blinkHeldMs ?? 0) > 0,
+    autoMs: autoScan ? 3000 : undefined,
+    hold: autoScan && (engine.status?.gesture.blinkHeldMs ?? 0) > 0,
     onBack: () => setPicked(null),
   });
 
@@ -34,7 +34,7 @@ export function Practice({ engine, onDone }: { engine: Engine; onDone: () => voi
   }, [engine.lastEvent]);
 
   const steps: Array<[SwitchAction, string]> = [
-    ['NEXT_ITEM', blinkOnly ? 'The highlight moves by itself' : 'Breathe out slowly to move to the next tile'],
+    ['NEXT_ITEM', autoScan ? 'The highlight moves by itself' : 'Breathe out slowly to move to the next tile'],
     ['SELECT', 'Close your eyes until the tick, then open, to select'],
     ['BACK', 'Keep your eyes shut until two ticks, to go back'],
   ];
@@ -52,7 +52,7 @@ export function Practice({ engine, onDone }: { engine: Engine; onDone: () => voi
       <ol className="grid gap-1 text-lg" aria-label="Gestures to try">
         {steps.map(([action, text]) => (
           <li key={action} className={done[action] ? 'text-ok font-bold' : ''}>
-            {done[action] || (blinkOnly && action === 'NEXT_ITEM') ? '✓' : '○'} {text}
+            {done[action] || (autoScan && action === 'NEXT_ITEM') ? '✓' : '○'} {text}
           </li>
         ))}
       </ol>

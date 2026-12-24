@@ -8,7 +8,7 @@
   - only breathing, blinks, eye openness and talking are read;
   - calibration timings and the consent choice are saved here, and SDK telemetry is off;
   - it is not a medical device, and the camera can be turned off at any time;
-  - "Use keyboard or mouse instead" continues without the camera.
+  - "Use keyboard or mouse instead" continues without the camera, and records consent as not given.
 - Consent can be withdrawn from the caregiver panel ("Stop camera & withdraw consent").
 - The decision is stored locally in `consent.json` in the app's userData folder, with the time and the consent text version. If the consent text changes, consent is asked again.
 - Enforcement is in the main process, not only in the UI:

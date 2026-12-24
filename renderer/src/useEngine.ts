@@ -28,6 +28,8 @@ export interface Engine {
   pausedByCaregiver: boolean;
   error: string | null;
   cameraHint: string | null;
+  /** The screen should move the highlight itself: blinks are the only gesture that can be read. */
+  autoScan: boolean;
   previewStream: MediaStream | null;
   /** True while the camera and SDK are starting. */
   starting: boolean;
@@ -72,6 +74,16 @@ export function useEngine(): Engine {
   const [starting, setStarting] = useState(false);
   const startingRef = useRef(false);
   const [phoneUrl, setPhoneUrl] = useState<string | null>(null);
+  const retryableError = useRef(false);
+
+  // Breathing can drop out mid-use (chest hidden, weak reading). The delays stop flicker.
+  const breathWeak = status?.readiness === 'ready' && ['low_confidence', 'unstable', 'camera_not_ready'].includes(status.reason);
+  const [breathLost, setBreathLost] = useState(false);
+  useEffect(() => {
+    if (breathWeak === breathLost) return;
+    const id = window.setTimeout(() => setBreathLost(breathWeak), breathWeak ? 5000 : 2000);
+    return () => window.clearTimeout(id);
+  }, [breathWeak, breathLost]);
 
   useEffect(() => {
     if (!bridge) return;
@@ -134,9 +146,17 @@ export function useEngine(): Engine {
       }
       const camera = new window.HushkeyCamera({
         onPreview: (stream) => setPreviewStream(stream),
-        onSignal: pushSignal,
+        onSignal: (frame) => {
+          pushSignal(frame);
+          if (!retryableError.current) return;
+          retryableError.current = false;
+          setError(null);
+        },
         onValidation: (_code, hint) => setCameraHint(hint || null),
-        onError: (message) => setError(message),
+        onError: (message, retryable) => {
+          retryableError.current = retryable;
+          setError(message);
+        },
       });
       cameraRef.current = camera;
       const problem = await camera.start();
@@ -293,6 +313,7 @@ export function useEngine(): Engine {
     pausedByCaregiver: paused,
     error,
     cameraHint,
+    autoScan: usingCamera && status?.readiness === 'ready' && (status.blinkOnly || breathLost),
     previewStream,
     starting,
     phoneUrl,

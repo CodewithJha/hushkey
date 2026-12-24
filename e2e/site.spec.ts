@@ -240,6 +240,23 @@ test.describe('showcase site', () => {
     assertClean(hygiene);
   });
 
+  test('weak breathing scans by itself, and the caregiver panel works from the keyboard', async ({ page }) => {
+    await page.clock.install();
+    const hygiene = await openSite(page);
+    await focusSimulator(page);
+
+    await page.getByRole('button', { name: /weak breathing/i }).click();
+    await expect(page.locator('.tile.is-focus')).toContainText(/reading/i);
+    await page.clock.runFor(8100);
+    await expect(page.locator('.tile.is-focus')).toContainText(/quick phrases/i);
+
+    await page.getByRole('button', { name: /caregiver pause/i }).click();
+    await expect(page.getByRole('button', { name: /resume hands-free control/i })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    assertClean(hygiene);
+  });
+
   test('reading, phrases, media, and help work end-to-end', async ({ page }) => {
     await page.addInitScript(() => {
       const spoken: string[] = [];

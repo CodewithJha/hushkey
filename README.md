@@ -57,11 +57,11 @@ The SDK starts in [`smartspectra.ts`](src/renderer/smartspectra.ts) (renderer) a
 
 - **It learns you.** Calibration measures your own breathing and blink, so thresholds are not fixed values.
 - **You can see why.** A live breathing wave, eye openness and signal quality from the SDK stay on screen, with a tick at each gesture threshold.
-- **Weak signal is not a dead end.** If breathing cannot be read, blinks still work and the highlight moves by itself. If first-time calibration fails, Hushkey switches to blinks only after 20 seconds.
+- **Weak signal is not a dead end.** If breathing cannot be read for 5 seconds, the highlight moves by itself and blinks still work. If first-time calibration fails, Hushkey switches to blinks only after 20 seconds.
 - **Accidents are guarded.** Natural blinks and normal breathing are ignored, talking holds gestures, and each gesture has a 1.2 s cooldown.
 - **A help call stays on.** Only a caregiver can end it, and the window cannot be closed while it rings.
 - **Failures are recoverable.** A rejected key or a stopped camera shows what happened and a button to fix it.
-- **Never stuck.** Keyboard, pointer dwell (1.6 s) and a caregiver panel (key **C**) work at any time.
+- **Never stuck.** Keyboard and pointer dwell (1.6 s) work on every screen, and every workspace has a caregiver panel (key **C**).
 
 ## Features
 
@@ -150,7 +150,7 @@ npm run test:e2e    # Playwright tests for the app UI and the site
 npm test            # unit and UI tests only
 ```
 
-There are 96 unit and UI tests (Vitest, 22 files) and 29 Playwright tests. CI runs both on every push and pull request to `main`; pushes to `main` also deploy the site to GitHub Pages.
+There are 98 unit and UI tests (Vitest, 22 files) and 30 Playwright tests. CI runs both on every push and pull request to `main`; pushes to `main` also deploy the site to GitHub Pages.
 
 To tune the switch, record the numbers the engine receives (no video, no images) and replay them through the same engine. On Windows, set the variable first (`$env:HUSHKEY_RECORD="recordings/session.jsonl"`).
 

@@ -71,7 +71,7 @@ export function Calibration({ engine, onContinue, onSkip, onKeep, onCamera }: Pr
       : phase === 'failed'
         ? [...(calibrated ? [keep] : []), again('retry'), blinks, { id: 'skip', onSelect: onSkip }]
         : [calibrated ? keep : { id: 'cancel', onSelect: () => void engine.cancelCalibration().then(onSkip) }, blinks];
-  const items = [...fix, ...choices];
+  const items = [...choices, ...fix];
   const nav = useSwitchNav({ items, event: engine.lastEvent });
 
   const guide =

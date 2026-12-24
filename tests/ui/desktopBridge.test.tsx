@@ -6,6 +6,8 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import './setup';
 import { App } from '../../renderer/src/App';
+import { Workbench } from '../../renderer/src/Workbench';
+import type { Engine } from '../../renderer/src/useEngine';
 
 afterEach(() => {
   cleanup();
@@ -33,6 +35,7 @@ function desktopBridge() {
       setMode: async () => status(current()),
       setHelp: async () => undefined,
       stop: async () => undefined,
+      setConsent: async (granted: boolean) => (sent.push('consent:' + granted), { granted }),
       fallback: async (input: { kind: string; action: string }) => {
         sent.push(input.action);
         if (sent.length > 20) throw new Error('echo loop');
@@ -70,7 +73,7 @@ it('pausing and resuming sends each once, not in a loop', async () => {
   await user.click(screen.getByRole('button', { name: /caregiver override/i }));
   await user.click(screen.getByRole('button', { name: /resume hands-free control/i }));
   await act(() => new Promise((r) => setTimeout(r, 50)));
-  expect(sent).toEqual(['PAUSE', 'RESUME']);
+  expect(sent).toEqual(['consent:false', 'PAUSE', 'RESUME']);
 });
 
 it('asks for a key when the build ships without one, and saves it', async () => {
@@ -86,4 +89,31 @@ it('asks for a key when the build ships without one, and saves it', async () => 
   await user.click(screen.getByRole('button', { name: 'Save key' }));
   expect(saved).toEqual(['test-key-123456']);
   expect(screen.queryByLabelText(/presage api key/i)).toBeNull();
+});
+
+/** The workbench as it looks while the camera switch is on. */
+const cameraEngine = (over: Partial<Engine>) =>
+  ({ mode: 'desktop', usingCamera: true, autoScan: false, status: null, error: null, lastEvent: null, reportFallback() {}, recordLocal() {}, setMode() {}, setHelp() {}, setPhoneUrl() {}, ...over }) as unknown as Engine;
+
+it('offers the camera restart to keyboard and dwell, not only the mouse', async () => {
+  const user = userEvent.setup();
+  let restarted = 0;
+  render(<Workbench engine={cameraEngine({ error: 'The camera stopped.' })} onRecalibrate={() => {}} onCamera={() => restarted++} />);
+  for (let i = 0; i < 4; i++) await user.keyboard('{Tab}');
+  await user.keyboard('{Enter}');
+  expect(restarted).toBe(1);
+});
+
+it('keeps focus on the help alert, and Enter presses the lit item after a mouse click', async () => {
+  const user = userEvent.setup();
+  render(<Workbench engine={cameraEngine({})} onRecalibrate={() => {}} onCamera={() => {}} />);
+  await user.click(screen.getByRole('button', { name: 'Reading' }));
+  await user.click(screen.getByRole('button', { name: 'Next page' }));
+  // Previous, Next, Smaller, Larger, Contrast, Back: five steps light Back.
+  for (let i = 0; i < 5; i++) await user.keyboard('{Tab}');
+  await user.keyboard('{Enter}');
+  await user.click(screen.getByRole('button', { name: 'Call for Help' }));
+  await user.click(screen.getByRole('button', { name: /^call for help$/i }));
+  expect(screen.getByRole('button', { name: /caregiver override/i }).closest('[inert]')).not.toBeNull();
+  expect(screen.getByRole('button', { name: /acknowledge alert/i }).closest('[inert]')).toBeNull();
 });

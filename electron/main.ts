@@ -7,7 +7,7 @@
  * processed by the native SDK in this process; only normalised metric samples
  * reach the engine, and frames are never stored.
  */
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerSaveBlocker, session, systemPreferences } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, powerSaveBlocker, session, systemPreferences } from 'electron';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -263,6 +263,16 @@ app.whenReady().then(async () => {
     controller.setProfile(profile);
     savedProfileAt = profile.createdAt;
   }
+
+  // No Reload in the menu: it would drop a ringing help alert's only acknowledge button.
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { role: process.platform === 'darwin' ? 'appMenu' : 'fileMenu' },
+      { role: 'editMenu' },
+      { label: 'View', submenu: [{ role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }, { role: 'togglefullscreen' }] },
+      { role: 'windowMenu' },
+    ]),
+  );
 
   registerIpc();
   await createWindow();

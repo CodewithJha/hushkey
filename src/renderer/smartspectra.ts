@@ -89,7 +89,7 @@ export class HushkeyCamera {
       return ERROR_TEXT[SmartSpectraErrorCode.kInputUnavailable]!;
     }
     // Unplugging ends the track without any SDK error.
-    this.camera.getVideoTracks()[0]?.addEventListener('ended', () => this.cb.onError?.('The camera stopped. Check it is connected.', true));
+    this.camera.getVideoTracks()[0]?.addEventListener('ended', () => this.cb.onError?.('The camera stopped. Check it is connected.', false));
     const sdk = new SmartSpectraSDK({
       apiKey: config.apiKey,
       requestedMetrics: REQUESTED_METRICS,
@@ -131,7 +131,8 @@ export class HushkeyCamera {
       return null;
     } catch (err) {
       await this.stop().catch(() => {});
-      return 'SmartSpectra could not start (' + (err instanceof Error ? err.message : String(err)) + ').';
+      const { code } = err as { code?: keyof typeof ERROR_TEXT };
+      return (code !== undefined && ERROR_TEXT[code]) || 'SmartSpectra could not start (' + (err instanceof Error ? err.message : String(err)) + ').';
     }
   }
 

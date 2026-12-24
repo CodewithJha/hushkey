@@ -143,7 +143,9 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
     [engine],
   );
 
-  const items: SwitchItem[] = useMemo(() => {
+  // The way back to the camera has to be reachable without a mouse.
+  const cameraButton = engine.mode === 'desktop' && (!engine.usingCamera || !!engine.error);
+  const viewItems: SwitchItem[] = useMemo(() => {
     const back: SwitchItem = { id: 'back', onSelect: goHome };
     switch (view) {
       case 'home':
@@ -201,16 +203,11 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
         return [{ id: 'send-help', onSelect: triggerHelp }, back];
     }
   }, [view, goHome, say, playing, stopSound, volume, triggerHelp, group, phrases, toGroups]);
+  const items = cameraButton ? [...viewItems, { id: 'camera', onSelect: onCamera }] : viewItems;
 
   // With blinks only, the screen scans itself. It holds still while the eyes are shut,
   // so the item chosen is the one that was lit when they closed.
-  const autoScan =
-    engine.usingCamera &&
-    engine.status?.blinkOnly === true &&
-    engine.status.readiness === 'ready' &&
-    !caregiverOpen &&
-    !engine.pausedByCaregiver &&
-    !helpActive;
+  const autoScan = engine.autoScan && !caregiverOpen && !engine.pausedByCaregiver && !helpActive;
 
   const nav = useSwitchNav({
     items,
@@ -263,290 +260,294 @@ export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
       )}
 
       {helpActive && <HelpTakeover onAcknowledge={clearHelp} />}
-
-      <header className="border-line flex flex-wrap items-center justify-between gap-3 border-b px-6 py-3">
-        <div className="flex items-center gap-3">
-          <Logo />
-          <span className="text-lg font-bold tracking-tight">Hushkey</span>
-          <span className="border-line-strong text-muted ml-1 border-l pl-3 text-sm">
-            {view === 'home' ? 'Home' : WORKSPACES.find((w) => w.id === view)?.name}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ReadinessBadge engine={engine} />
-          {previewAllowed && (
-            <button type="button" aria-pressed={showPreview} onClick={() => setShowPreview((v) => !v)} className="btn btn-ghost min-h-9 px-3 text-sm">
-              {showPreview ? 'Hide camera view' : 'Show camera view'}
-            </button>
-          )}
-          {engine.mode === 'desktop' && !engine.usingCamera && (
-            <button type="button" onClick={onCamera} className="btn btn-primary min-h-9 px-4 text-sm">
-              Turn on camera
-            </button>
-          )}
-          <button type="button" onClick={openCaregiver} aria-keyshortcuts="c" className="btn border-fg min-h-9 px-4 text-sm">
-            Caregiver override
-          </button>
-        </div>
-      </header>
-
-      {engine.usingCamera && (
-        <div className="mx-auto w-full max-w-6xl px-6 pt-4">
-          <div className="preview-row flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <Instruments engine={engine} />
-            </div>
-            <CameraPreview stream={engine.previewStream} visible={showPreview && previewAllowed} />
+      {/* Nothing behind the alert may take focus, or Tab could leave it with no way to end it. */}
+      <div className="contents" inert={helpActive}>
+        <header className="border-line flex flex-wrap items-center justify-between gap-3 border-b px-6 py-3">
+          <div className="flex items-center gap-3">
+            <Logo />
+            <span className="text-lg font-bold tracking-tight">Hushkey</span>
+            <span className="border-line-strong text-muted ml-1 border-l pl-3 text-sm">
+              {view === 'home' ? 'Home' : WORKSPACES.find((w) => w.id === view)?.name}
+            </span>
           </div>
-          {engine.cameraHint && <p className="text-warn pt-2 text-center text-sm">{engine.cameraHint}</p>}
-        </div>
-      )}
+          <div className="flex flex-wrap items-center gap-2">
+            <ReadinessBadge engine={engine} />
+            {previewAllowed && (
+              <button type="button" aria-pressed={showPreview} onClick={() => setShowPreview((v) => !v)} className="btn btn-ghost min-h-9 px-3 text-sm">
+                {showPreview ? 'Hide camera view' : 'Show camera view'}
+              </button>
+            )}
+            {engine.mode === 'desktop' && !engine.usingCamera && (
+              <button type="button" {...nav.itemProps('camera')} className={cls('camera', 'btn btn-primary min-h-9 px-4 text-sm')}>
+                {ring('camera')}
+                Turn on camera
+              </button>
+            )}
+            <button type="button" onClick={openCaregiver} aria-keyshortcuts="c" className="btn border-fg min-h-9 px-4 text-sm">
+              Caregiver override
+            </button>
+          </div>
+        </header>
 
-      {engine.usingCamera && engine.error && (
-        <div role="alert" className="border-alert bg-alert/10 mx-6 mt-3 flex flex-wrap items-center justify-center gap-3 rounded-xl border px-4 py-2">
-          <span className="text-base">{engine.error}</span>
-          <button type="button" onClick={onCamera} className="btn min-h-9 px-3 text-sm">
-            Restart camera
-          </button>
-        </div>
-      )}
-
-      {exportNote && !caregiverOpen && (
-        <p role="status" className="text-muted px-6 pt-3 text-center text-sm">
-          {exportNote}
-        </p>
-      )}
-      {helpNote && !helpActive && (
-        <p role="status" className="border-ok/50 bg-ok/10 text-ok mx-6 mt-3 rounded-xl border px-4 py-2 text-base font-bold">
-          {helpNote}
-        </p>
-      )}
-
-      <main key={view} className={'mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-5' + (view === 'home' ? ' justify-center' : '')}>
-        {view === 'home' && (
-          <section aria-labelledby="home-title" className="grid gap-4">
-            <header className="text-center">
-              <h1 id="home-title" className="text-2xl font-bold">
-                What would you like to do?
-              </h1>
-              <p className="text-muted mt-1 text-base">
-                {engine.pausedByCaregiver
-                  ? 'Paused by caregiver. Keyboard, mouse, breath and blink wait until resume.'
-                  : engine.usingCamera && engine.status?.blinkOnly
-                    ? 'The highlight moves by itself. Close your eyes until the tick to select it.'
-                    : engine.usingCamera
-                      ? 'Breathe out slowly to move the highlight. Close your eyes until the tick to select it.'
-                      : 'Move with Tab or the arrows and press Enter, or hold the pointer still on a tile.'}
-              </p>
-            </header>
-            <div className="stagger grid gap-4 sm:grid-cols-2">
-              {WORKSPACES.map((w) => (
-                <button
-                  key={w.id}
-                  type="button"
-                  {...nav.itemProps(w.id)}
-                  aria-label={w.name}
-                  className={cls(w.id, 'tile home-tile flex min-h-44 flex-col justify-between gap-5 p-5' + (w.id === 'help' ? ' btn-danger' : ''))}
-                >
-                  {ring(w.id)}
-                  {WORKSPACE_ICONS[w.id]}
-                  <span className="grid gap-1">
-                    <span className="text-2xl font-bold tracking-tight">{w.name}</span>
-                    <span className="text-muted text-sm font-normal">{w.blurb}</span>
-                  </span>
-                </button>
-              ))}
+        {engine.usingCamera && (
+          <div className="mx-auto w-full max-w-6xl px-6 pt-4">
+            <div className="preview-row flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <Instruments engine={engine} />
+              </div>
+              <CameraPreview stream={engine.previewStream} visible={showPreview && previewAllowed} />
             </div>
-          </section>
+            {engine.cameraHint && <p className="text-warn pt-2 text-center text-sm">{engine.cameraHint}</p>}
+          </div>
         )}
 
-        {view === 'reading' && (
-          <section aria-labelledby="reading-title" className="stagger grid gap-4">
-            <article
-              className={'rounded-2xl border p-6 ' + (highContrast ? 'reading-contrast border-fg' : 'reading-paper border-line')}
-              aria-live="polite"
-            >
-              <p className="reading-progress-label text-muted text-sm">
-                Page {page + 1} of {READING.length}
-              </p>
-              <div className="reading-progress mt-3" role="progressbar" aria-valuemin={1} aria-valuemax={READING.length} aria-valuenow={page + 1} aria-label="Reading progress">
-                <span style={{ width: ((page + 1) / READING.length) * 100 + '%' }} />
-              </div>
-              <h1 id="reading-title" className="mt-4 text-3xl font-bold">
-                {READING[page]!.title}
-              </h1>
-              <div className="mt-5 max-w-5xl space-y-5" style={{ fontSize: fontPx, lineHeight: 1.5 }}>
-                {READING[page]!.paragraphs.map((p) => (
-                  <p key={p}>{p}</p>
+        {engine.usingCamera && engine.error && (
+          <div role="alert" className="border-alert bg-alert/10 mx-6 mt-3 flex flex-wrap items-center justify-center gap-3 rounded-xl border px-4 py-2">
+            <span className="text-base">{engine.error}</span>
+            <button type="button" {...nav.itemProps('camera')} className={cls('camera', 'btn min-h-9 px-3 text-sm')}>
+              {ring('camera')}
+              Restart camera
+            </button>
+          </div>
+        )}
+
+        {exportNote && !caregiverOpen && (
+          <p role="status" className="text-muted px-6 pt-3 text-center text-sm">
+            {exportNote}
+          </p>
+        )}
+        {helpNote && !helpActive && (
+          <p role="status" className="border-ok/50 bg-ok/10 text-ok mx-6 mt-3 rounded-xl border px-4 py-2 text-base font-bold">
+            {helpNote}
+          </p>
+        )}
+
+        <main key={view} className={'mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-5' + (view === 'home' ? ' justify-center' : '')}>
+          {view === 'home' && (
+            <section aria-labelledby="home-title" className="grid gap-4">
+              <header className="text-center">
+                <h1 id="home-title" className="text-2xl font-bold">
+                  What would you like to do?
+                </h1>
+                <p className="text-muted mt-1 text-base">
+                  {engine.pausedByCaregiver
+                    ? 'Paused by caregiver. Keyboard, mouse, breath and blink wait until resume.'
+                    : engine.autoScan
+                      ? 'The highlight moves by itself. Close your eyes until the tick to select it.'
+                      : engine.usingCamera
+                        ? 'Breathe out slowly to move the highlight. Close your eyes until the tick to select it.'
+                        : 'Move with Tab or the arrows and press Enter, or hold the pointer still on a tile.'}
+                </p>
+              </header>
+              <div className="stagger grid gap-4 sm:grid-cols-2">
+                {WORKSPACES.map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    {...nav.itemProps(w.id)}
+                    aria-label={w.name}
+                    className={cls(w.id, 'tile home-tile flex min-h-44 flex-col justify-between gap-5 p-5' + (w.id === 'help' ? ' btn-danger' : ''))}
+                  >
+                    {ring(w.id)}
+                    {WORKSPACE_ICONS[w.id]}
+                    <span className="grid gap-1">
+                      <span className="text-2xl font-bold tracking-tight">{w.name}</span>
+                      <span className="text-muted text-sm font-normal">{w.blurb}</span>
+                    </span>
+                  </button>
                 ))}
               </div>
-            </article>
-            <div className="flex flex-wrap gap-3">
-              {[
-                ['prev-page', 'Previous page'],
-                ['next-page', 'Next page'],
-                ['smaller', 'Smaller text'],
-                ['larger', 'Larger text'],
-                ['contrast', highContrast ? 'Standard contrast' : 'High contrast'],
-                ['back', 'Back to workspaces'],
-              ].map(([id, label]) => (
-                <button key={id} type="button" {...nav.itemProps(id!)} className={cls(id!, btn)}>
-                  {ring(id!)}
-                  {label}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
+            </section>
+          )}
 
-        {view === 'phrases' && (
-          <section aria-labelledby="phrases-title" className="stagger grid gap-4">
-            <h1 id="phrases-title" className="text-3xl font-bold">
-              Quick phrases{group === null ? '' : ' · ' + group}
-            </h1>
-            <div className="border-line bg-surface min-h-16 rounded-xl border px-5 py-4 text-2xl" aria-live="assertive">
-              {lastSpoken ? (
-                <>
-                  <span className="text-muted text-base">Said: </span>
-                  {lastSpoken}
-                </>
-              ) : (
-                <span className="text-muted text-base">Select a phrase to say it aloud.</span>
-              )}
-            </div>
-            {speechNote && <p className="text-warn text-sm">{speechNote}</p>}
-            {!speechSupported() && !speechNote && (
-              <p className="text-warn text-sm">This system has no speech synthesis. Phrases will be shown on screen.</p>
-            )}
-            {muted && <p className="text-warn text-sm">Speech is muted. Phrases still appear on screen.</p>}
-            <div key={group ?? 'groups'} className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {group === null
-                ? groups.map((g) => (
-                    <button key={g} type="button" {...nav.itemProps('group:' + g)} className={cls('group:' + g, 'tile flex min-h-32 flex-col justify-end p-4')}>
-                      {ring('group:' + g)}
-                      <span className="text-2xl font-bold tracking-tight">{g}</span>
-                      <span className="text-muted mt-1 text-sm font-normal">
-                        {phrases.filter((p) => p.group === g).map((p) => p.text).join(' · ')}
-                      </span>
-                    </button>
-                  ))
-                : groupPhrases.map((p) => (
-                    <button key={p.id} type="button" {...nav.itemProps(p.id)} className={cls(p.id, 'tile flex min-h-28 flex-col justify-end p-4')}>
-                      {ring(p.id)}
-                      <span className="text-lg leading-snug font-bold">{p.text}</span>
-                      {p.hint && <span className="text-muted mt-1 text-sm font-normal">{p.hint}</span>}
-                    </button>
-                  ))}
-            </div>
-            <div className="flex flex-wrap gap-4">
-              {group === null && (
-                <button type="button" {...nav.itemProps('mute')} className={cls('mute', btn)}>
-                  {ring('mute')}
-                  {muted ? 'Unmute speech' : 'Mute speech'}
-                </button>
-              )}
-              <button type="button" {...nav.itemProps('back')} className={cls('back', btn)}>
-                {ring('back')}
-                {group === null ? 'Back to workspaces' : 'Back to groups'}
-              </button>
-            </div>
-          </section>
-        )}
-
-        {view === 'media' && (
-          <section aria-labelledby="media-title" className="stagger grid gap-4">
-            <h1 id="media-title" className="text-3xl font-bold">
-              Media
-            </h1>
-            <div className={'media-stage' + (playing ? ' media-live' : '')} aria-live="polite">
-              <div>
-                <div className="media-bars" aria-hidden>
-                  {Array.from({ length: 7 }).map((_, i) => (
-                    <span key={i} />
+          {view === 'reading' && (
+            <section aria-labelledby="reading-title" className="stagger grid gap-4">
+              <article
+                className={'rounded-2xl border p-6 ' + (highContrast ? 'reading-contrast border-fg' : 'reading-paper border-line')}
+                aria-live="polite"
+              >
+                <p className="reading-progress-label text-muted text-sm">
+                  Page {page + 1} of {READING.length}
+                </p>
+                <div className="reading-progress mt-3" role="progressbar" aria-valuemin={1} aria-valuemax={READING.length} aria-valuenow={page + 1} aria-label="Reading progress">
+                  <span style={{ width: ((page + 1) / READING.length) * 100 + '%' }} />
+                </div>
+                <h1 id="reading-title" className="mt-4 text-3xl font-bold">
+                  {READING[page]!.title}
+                </h1>
+                <div className="mt-5 max-w-5xl space-y-5" style={{ fontSize: fontPx, lineHeight: 1.5 }}>
+                  {READING[page]!.paragraphs.map((p) => (
+                    <p key={p}>{p}</p>
                   ))}
                 </div>
-                <p className="text-muted mt-3 text-center text-sm">
-                  {playing ? 'Playing: ' + playing : 'Nothing playing'} · Volume {Math.round(volume * 100)}%
-                </p>
+              </article>
+              <div className="flex flex-wrap gap-3">
+                {[
+                  ['prev-page', 'Previous page'],
+                  ['next-page', 'Next page'],
+                  ['smaller', 'Smaller text'],
+                  ['larger', 'Larger text'],
+                  ['contrast', highContrast ? 'Standard contrast' : 'High contrast'],
+                  ['back', 'Back to workspaces'],
+                ].map(([id, label]) => (
+                  <button key={id} type="button" {...nav.itemProps(id!)} className={cls(id!, btn)}>
+                    {ring(id!)}
+                    {label}
+                  </button>
+                ))}
               </div>
-            </div>
-            <div className="stagger grid gap-3 sm:grid-cols-3">
-              {(
-                [
-                  ['rain', 'Soft rain'],
-                  ['ocean', 'Slow ocean'],
-                  ['drone', 'Warm drone'],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  {...nav.itemProps('sound-' + id)}
-                  aria-pressed={playing === id}
-                  className={cls('sound-' + id, 'tile flex min-h-32 flex-col justify-end p-4' + (playing === id ? ' tile-on' : ''))}
-                >
-                  {ring('sound-' + id)}
-                  <span className="text-xl font-bold tracking-tight">{label}</span>
-                  <span className="text-muted text-sm font-normal">{playing === id ? 'Playing — select to stop' : 'Select to play'}</span>
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-4">
-              {[
-                ['stop', 'Stop'],
-                ['quieter', 'Quieter'],
-                ['louder', 'Louder'],
-                ['back', 'Back to workspaces'],
-              ].map(([id, label]) => (
-                <button key={id} type="button" {...nav.itemProps(id!)} className={cls(id!, btn)}>
-                  {ring(id!)}
-                  {label}
-                </button>
-              ))}
-            </div>
-            <p className="text-muted text-sm">Soundscapes are generated live on this device with the Web Audio API. No audio files are loaded.</p>
-          </section>
-        )}
+            </section>
+          )}
 
-        {view === 'help' && (
-          <section aria-labelledby="help-title" className="stagger grid gap-4">
-            <h1 id="help-title" className="text-3xl font-bold">
-              Call for Help
-            </h1>
-            <button
-              type="button"
-              {...nav.itemProps('send-help')}
-              className={cls('send-help', 'btn btn-danger min-h-44 text-4xl tracking-tight')}
-            >
-              {ring('send-help')}
-              CALL FOR HELP
-            </button>
-            <button type="button" {...nav.itemProps('back')} className={cls('back', btn + ' justify-self-start')}>
-              {ring('back')}
-              Back to workspaces
-            </button>
-            <p className="text-muted text-sm">
-              The whole screen turns red and a loud alarm repeats until a caregiver acknowledges it
-              {phoneUrl ? ', and the caregiver phone page rings too' : ''}. It does not call emergency services.
-            </p>
-          </section>
-        )}
-      </main>
+          {view === 'phrases' && (
+            <section aria-labelledby="phrases-title" className="stagger grid gap-4">
+              <h1 id="phrases-title" className="text-3xl font-bold">
+                Quick phrases{group === null ? '' : ' · ' + group}
+              </h1>
+              <div className="border-line bg-surface min-h-16 rounded-xl border px-5 py-4 text-2xl" aria-live="assertive">
+                {lastSpoken ? (
+                  <>
+                    <span className="text-muted text-base">Said: </span>
+                    {lastSpoken}
+                  </>
+                ) : (
+                  <span className="text-muted text-base">Select a phrase to say it aloud.</span>
+                )}
+              </div>
+              {speechNote && <p className="text-warn text-sm">{speechNote}</p>}
+              {!speechSupported() && !speechNote && (
+                <p className="text-warn text-sm">This system has no speech synthesis. Phrases will be shown on screen.</p>
+              )}
+              {muted && <p className="text-warn text-sm">Speech is muted. Phrases still appear on screen.</p>}
+              <div key={group ?? 'groups'} className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {group === null
+                  ? groups.map((g) => (
+                      <button key={g} type="button" {...nav.itemProps('group:' + g)} className={cls('group:' + g, 'tile flex min-h-32 flex-col justify-end p-4')}>
+                        {ring('group:' + g)}
+                        <span className="text-2xl font-bold tracking-tight">{g}</span>
+                        <span className="text-muted mt-1 text-sm font-normal">
+                          {phrases.filter((p) => p.group === g).map((p) => p.text).join(' · ')}
+                        </span>
+                      </button>
+                    ))
+                  : groupPhrases.map((p) => (
+                      <button key={p.id} type="button" {...nav.itemProps(p.id)} className={cls(p.id, 'tile flex min-h-28 flex-col justify-end p-4')}>
+                        {ring(p.id)}
+                        <span className="text-lg leading-snug font-bold">{p.text}</span>
+                        {p.hint && <span className="text-muted mt-1 text-sm font-normal">{p.hint}</span>}
+                      </button>
+                    ))}
+              </div>
+              <div className="flex flex-wrap gap-4">
+                {group === null && (
+                  <button type="button" {...nav.itemProps('mute')} className={cls('mute', btn)}>
+                    {ring('mute')}
+                    {muted ? 'Unmute speech' : 'Mute speech'}
+                  </button>
+                )}
+                <button type="button" {...nav.itemProps('back')} className={cls('back', btn)}>
+                  {ring('back')}
+                  {group === null ? 'Back to workspaces' : 'Back to groups'}
+                </button>
+              </div>
+            </section>
+          )}
 
-      <footer className="border-line text-muted flex flex-wrap justify-center gap-x-8 gap-y-1 border-t px-6 py-3 text-xs">
-        <span>
-          Next: slow breath out <kbd className="kbd">Tab</kbd> <kbd className="kbd">→</kbd>
-        </span>
-        <span>
-          Select: close eyes, open <kbd className="kbd">Enter</kbd> <kbd className="kbd">Space</kbd>
-        </span>
-        <span>
-          Back: eyes shut 2 s <kbd className="kbd">Esc</kbd>
-        </span>
-        <span>
-          Caregiver <kbd className="kbd">C</kbd>
-        </span>
-      </footer>
+          {view === 'media' && (
+            <section aria-labelledby="media-title" className="stagger grid gap-4">
+              <h1 id="media-title" className="text-3xl font-bold">
+                Media
+              </h1>
+              <div className={'media-stage' + (playing ? ' media-live' : '')} aria-live="polite">
+                <div>
+                  <div className="media-bars" aria-hidden>
+                    {Array.from({ length: 7 }).map((_, i) => (
+                      <span key={i} />
+                    ))}
+                  </div>
+                  <p className="text-muted mt-3 text-center text-sm">
+                    {playing ? 'Playing: ' + playing : 'Nothing playing'} · Volume {Math.round(volume * 100)}%
+                  </p>
+                </div>
+              </div>
+              <div className="stagger grid gap-3 sm:grid-cols-3">
+                {(
+                  [
+                    ['rain', 'Soft rain'],
+                    ['ocean', 'Slow ocean'],
+                    ['drone', 'Warm drone'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    {...nav.itemProps('sound-' + id)}
+                    aria-pressed={playing === id}
+                    className={cls('sound-' + id, 'tile flex min-h-32 flex-col justify-end p-4' + (playing === id ? ' tile-on' : ''))}
+                  >
+                    {ring('sound-' + id)}
+                    <span className="text-xl font-bold tracking-tight">{label}</span>
+                    <span className="text-muted text-sm font-normal">{playing === id ? 'Playing — select to stop' : 'Select to play'}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-4">
+                {[
+                  ['stop', 'Stop'],
+                  ['quieter', 'Quieter'],
+                  ['louder', 'Louder'],
+                  ['back', 'Back to workspaces'],
+                ].map(([id, label]) => (
+                  <button key={id} type="button" {...nav.itemProps(id!)} className={cls(id!, btn)}>
+                    {ring(id!)}
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-muted text-sm">Soundscapes are generated live on this device with the Web Audio API. No audio files are loaded.</p>
+            </section>
+          )}
+
+          {view === 'help' && (
+            <section aria-labelledby="help-title" className="stagger grid gap-4">
+              <h1 id="help-title" className="text-3xl font-bold">
+                Call for Help
+              </h1>
+              <button
+                type="button"
+                {...nav.itemProps('send-help')}
+                className={cls('send-help', 'btn btn-danger min-h-44 text-4xl tracking-tight')}
+              >
+                {ring('send-help')}
+                CALL FOR HELP
+              </button>
+              <button type="button" {...nav.itemProps('back')} className={cls('back', btn + ' justify-self-start')}>
+                {ring('back')}
+                Back to workspaces
+              </button>
+              <p className="text-muted text-sm">
+                The whole screen turns red and a loud alarm repeats until a caregiver acknowledges it
+                {phoneUrl ? ', and the caregiver phone page rings too' : ''}. It does not call emergency services.
+              </p>
+            </section>
+          )}
+        </main>
+
+        <footer className="border-line text-muted flex flex-wrap justify-center gap-x-8 gap-y-1 border-t px-6 py-3 text-xs">
+          <span>
+            Next: slow breath out <kbd className="kbd">Tab</kbd> <kbd className="kbd">→</kbd>
+          </span>
+          <span>
+            Select: close eyes, open <kbd className="kbd">Enter</kbd> <kbd className="kbd">Space</kbd>
+          </span>
+          <span>
+            Back: eyes shut 2 s <kbd className="kbd">Esc</kbd>
+          </span>
+          <span>
+            Caregiver <kbd className="kbd">C</kbd>
+          </span>
+        </footer>
+      </div>
 
       {caregiverOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="cg-title">

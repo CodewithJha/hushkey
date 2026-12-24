@@ -14,6 +14,7 @@ let pointerAt = { x: 0, y: 0 };
 let chosen: { x: number; y: number; at: number; dwell: boolean } | null = null;
 const movedSinceChoice = () => !chosen || Math.hypot(pointerAt.x - chosen.x, pointerAt.y - chosen.y) > REARM_PX;
 const noteChoice = (dwell: boolean) => (chosen = { ...pointerAt, at: performance.now(), dwell });
+window.addEventListener('pointermove', (e) => (pointerAt = { x: e.clientX, y: e.clientY }), true);
 
 export interface SwitchNavOptions {
   items: SwitchItem[];
@@ -38,7 +39,6 @@ export interface SwitchNavOptions {
 
 export interface ItemProps {
   'data-switch-id': string;
-  onPointerEnter: (e: ReactPointerEvent) => void;
   onPointerLeave: () => void;
   onPointerMove: (e: ReactPointerEvent) => void;
   onClick: (e: ReactMouseEvent) => void;
@@ -97,6 +97,7 @@ export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, ev
   }, []);
   const select = useCallback(() => {
     const list = itemsRef.current;
+    noteChoice(false);
     if (list.length) list[indexRef.current % list.length]?.onSelect();
   }, []);
 
@@ -181,7 +182,7 @@ export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, ev
         case 'Enter':
         case ' ':
           // Avoid double activation when a native button already has DOM focus.
-          if (target && target.tagName === 'BUTTON' && e.key === 'Enter') return;
+          if (target && target.tagName === 'BUTTON' && e.key === 'Enter' && !target.dataset.switchId) return;
           e.preventDefault();
           report?.('keyboard', 'SELECT');
           select();
@@ -199,13 +200,9 @@ export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, ev
   const itemProps = useCallback(
     (id: string): ItemProps => ({
       'data-switch-id': id,
-      onPointerEnter: (e) => {
-        pointerAt = { x: e.clientX, y: e.clientY };
-        if (e.pointerType !== 'touch') startDwell(id);
-      },
+      // Not pointerenter: that also fires when content appears under a resting cursor.
       onPointerMove: (e) => {
-        pointerAt = { x: e.clientX, y: e.clientY };
-        if (hoverId.current !== id) startDwell(id);
+        if (e.pointerType !== 'touch' && hoverId.current !== id) startDwell(id);
       },
       onPointerLeave: () => {
         if (hoverId.current === id) stopDwell();

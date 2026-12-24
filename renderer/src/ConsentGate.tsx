@@ -29,6 +29,8 @@ export function ConsentGate({ engine, onDone }: Props) {
         ]
       : []),
     { id: 'fallback', onSelect: () => {
+        // An earlier yes must not stay on record once the camera is turned down.
+        void engine.bridge?.setConsent(false);
         engine.useFallback();
         onDone('fallback');
       } },

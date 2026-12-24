@@ -18,7 +18,7 @@ test.describe('consent gate', () => {
     await page.getByRole('button', { name: /use keyboard or mouse instead/i }).click();
     await expect(page.getByRole('button', { name: 'Reading' })).toBeVisible();
     const state = await page.evaluate(() => window.__e2e);
-    expect(state?.consentCalls ?? []).toEqual([]);
+    expect(state?.consentCalls).toEqual([false]);
     expect(state?.cameraRequests ?? 0).toBe(0);
     expect(state?.cameraStarts ?? 0).toBe(0);
     await expect(page.getByText(/the camera is off/i)).toBeVisible();
