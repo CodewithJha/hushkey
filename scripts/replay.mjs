@@ -1,13 +1,14 @@
 // npm run replay -- <recording.jsonl>: runs a recorded session through the real engine.
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
 const file = process.argv[2];
 if (!file) {
   console.error('Usage: npm run replay -- <recording.jsonl>');
   process.exit(1);
 }
-const out = await build({ entryPoints: [new URL('../src/engine/replay.ts', import.meta.url).pathname], bundle: true, format: 'esm', write: false });
+const out = await build({ entryPoints: [fileURLToPath(new URL('../src/engine/replay.ts', import.meta.url))], bundle: true, format: 'esm', write: false });
 const { parseRecording, replay } = await import('data:text/javascript,' + encodeURIComponent(out.outputFiles[0].text));
 
 const inputs = parseRecording(await readFile(file, 'utf8'));

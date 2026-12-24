@@ -34,7 +34,7 @@ Scanning: items are highlighted one at a time. Slow exhale advances the highligh
 3. **Media**: three ambient soundscapes (Soft rain, Slow ocean, Warm drone) generated on the device with the Web Audio API, plus Stop, Quieter, Louder and Back to workspaces. A calm visual stage shows whether a soundscape is playing.
 4. **Call for Help**: a workspace with a large CALL FOR HELP button; selecting it turns the whole screen red and repeats a loud alarm until a caregiver acknowledges it. Gestures cannot end the alert. A caregiver can also turn on a phone page on the same Wi-Fi that rings with it. It does not call emergency services.
 
-Every workbench screen shows the current readiness badge and highlights the focused item.
+Every workbench screen shows the current readiness badge and highlights the focused item. After calibration, a practice screen lets the person try Next, Select and Back before using the app.
 
 ## 4. SmartSpectra signals used
 
@@ -51,7 +51,7 @@ Requested metrics (`@smartspectra/node-sdk` 3.5.0):
 
 ## 5. Consent
 
-- On first launch, and whenever the consent text changes, a consent screen explains what the camera is used for, that processing is on-device, what is stored, and how to stop.
+- Every time the app starts, the first screen explains the three gestures, what the camera is used for, that video is processed on the computer and what is saved. The decision is recorded with the consent text version.
 - The camera is never requested before the person (or caregiver) explicitly agrees. The OS permission handler in the main process also refuses camera access without recorded consent.
 - Declining consent keeps the app usable with dwell, keyboard and caregiver inputs only.
 - Consent can be withdrawn from the caregiver panel; withdrawing stops the session.
@@ -66,7 +66,7 @@ Calibration takes about a minute:
 2. **Rest, 15 s**: "Breathe normally and blink normally." Hushkey learns the resting breath cycle, resting exhale duration, breath amplitude and natural blink duration.
 3. **Prompt, up to 30 s**: "Breathe out slowly, breathe in, then breathe out slowly again." It finishes as soon as two slow exhales agree (each at least 1.6 x the resting one, the shorter at least 0.6 x the longer). Their direction tells Hushkey which way the trace moves when this person breathes out (cameras and posture can invert the trace).
 
-**Blinks only**: if breathing cannot be read, the failed screen offers a profile without breathing. The highlight then moves by itself every 3 s, a blink selects, and eyes shut for 2 s goes back.
+**Blinks only**: if breathing cannot be read, the failed screen offers a profile without breathing, and starts it by itself after 20 s when there is no earlier calibration. The highlight then moves by itself every 3 s, a blink selects, and eyes shut for 2 s goes back.
 
 Derived thresholds:
 
@@ -93,7 +93,7 @@ When readiness is `low_signal`, breath and blink gestures are ignored and the UI
 
 ## 8. Talking suppression
 
-When SmartSpectra detects talking (stable detections), breath and blink gestures are suppressed until 800 ms after the last talking detection, because speech changes breathing and blink patterns. The readiness badge shows "Talking Suppressed".
+When SmartSpectra detects talking (stable detections), breath and blink gestures are suppressed until 800 ms after the last talking detection, because speech changes breathing and blink patterns. The readiness badge shows "Waiting while you talk".
 
 ## 9. Debounce and cooldown
 
@@ -114,7 +114,7 @@ Fallbacks work during low signal, before calibration and while talking.
 
 ## 11. Session log for judges
 
-A local event log records session start/stop, consent decisions, calibration results (including cancel), readiness changes with quality band, talking episodes, actions with their source, and suppressed gestures with the reason. It never stores video, images, raw traces or personal data. The workbench exports the log as JSON or Markdown. In the Electron app this uses a save dialog; in Keyboard + Dwell Fallback Mode the browser downloads the file.
+A local event log records session start/stop, consent decisions, calibration results (including cancel), readiness changes with quality band, talking episodes, actions with their source, and suppressed gestures with the reason. It never stores video, images, raw traces or personal data. The caregiver panel exports the log as JSON or Markdown. In the Electron app this uses a save dialog; in Keyboard + Dwell Fallback Mode the browser downloads the file.
 
 ## 12. Non-goals
 

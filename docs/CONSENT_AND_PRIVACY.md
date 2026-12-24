@@ -2,13 +2,14 @@
 
 ## Explicit camera consent
 
-- Hushkey shows a consent screen before any camera use. It explains:
-  - the camera is used to read breathing movement, blinks and talking through the Presage SmartSpectra SDK;
-  - processing happens on this device;
-  - no video is stored or sent anywhere;
-  - SDK telemetry is turned off;
-  - dwell, keyboard and caregiver controls work without the camera;
-  - consent can be withdrawn from the caregiver panel ("Stop camera & withdraw consent").
+- Hushkey shows a consent screen before any camera use, every time the app starts. It says:
+  - the camera, read by the Presage SmartSpectra SDK, is the switch;
+  - video is read on this computer and is never recorded, saved or uploaded;
+  - only breathing, blinks, eye openness and talking are read;
+  - calibration timings and the consent choice are saved here, and SDK telemetry is off;
+  - it is not a medical device, and the camera can be turned off at any time;
+  - "Use keyboard or mouse instead" continues without the camera.
+- Consent can be withdrawn from the caregiver panel ("Stop camera & withdraw consent").
 - The decision is stored locally in `consent.json` in the app's userData folder, with the time and the consent text version. If the consent text changes, consent is asked again.
 - Enforcement is in the main process, not only in the UI:
   - `hushkey:start` and `hushkey:calibrate` fail without consent;
@@ -33,7 +34,7 @@ The SDK is created with `enableTelemetry: false`. The SDK documents telemetry as
 | Presage API key, only if typed into the app | `userData/.env`, readable by the current user only | the key, used to start SmartSpectra |
 | Calibration profile | `userData/calibration.json` | derived thresholds only (cycle and exhale durations, amplitude, direction, blink durations) |
 | Quick phrases | the app's local storage | the phrases and group names a caregiver saved |
-| Session log | memory; exportable as JSON or Markdown from the workbench (`hushkey:export-log` save dialog in Electron, browser download in fallback mode) | events: session start/stop, consent, calibration outcome including cancel, readiness and quality band, talking on/off, actions and sources, suppressed gestures, SDK status text |
+| Session log | memory; exportable as JSON or Markdown from the caregiver panel (`hushkey:export-log` save dialog in Electron, browser download in fallback mode) | events: session start/stop, consent, calibration outcome including cancel, readiness and quality band, talking on/off, actions and sources, suppressed gestures, SDK status text |
 | Session recording (off by default) | only the file named in `HUSHKEY_RECORD` | every number the engine received: chest trace, eye openness, breath confidence, talking and blink flags, validation codes, gesture thresholds, fallback inputs, with times. No video, images or face points |
 | Alignment preview | renderer only, optional | live camera frames shown in the window for framing; never recorded or saved |
 

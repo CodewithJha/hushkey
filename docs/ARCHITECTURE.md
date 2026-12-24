@@ -18,6 +18,7 @@ flowchart LR
     ENG["Engine: gate -> calibration / switch machine -> session log"]
     STORE["userData: consent.json, calibration.json"]
     HTTP["Local status bridge<br/>127.0.0.1:47831"]
+    PHONE["Caregiver phone alert<br/>off by default"]
   end
   UI --> API --> IPC
   CAM -- frames --> SSB -- IPC port --> SDK
@@ -25,6 +26,7 @@ flowchart LR
   CAM -- normalised SignalFrame --> API --> IPC --> ENG
   IPC --> STORE
   ENG --> HTTP
+  IPC --> PHONE
   ENG -- status / action / calibration events --> API --> UI
 ```
 
@@ -38,6 +40,9 @@ This follows the official SmartSpectra Electron integration used by the SDK: the
 - Enforces consent: frames are ignored, the SDK config (API key) is withheld, and the camera permission handler refuses `media` until consent is recorded.
 - Drives `HushkeyController` and pushes `hushkey:status`, `hushkey:action` and `hushkey:calibration` to the UI.
 - Ticks the engine every 100 ms so calibration phases and double-blink windows advance without new frames.
+- Saves an API key typed into the app to `userData/.env` (readable by the current user only).
+- Keeps the window from closing while a help alert rings, and serves the optional caregiver phone page (`electron/phoneAlert.ts`).
+- With `HUSHKEY_RECORD` set, appends every engine input to that file for `npm run replay`.
 - Shuts native SDK sessions down before quit.
 
 ### Preload (`electron/preload.ts`)
@@ -57,11 +62,13 @@ This follows the official SmartSpectra Electron integration used by the SDK: the
 | `types.ts` | Shared types: `SignalFrame`, `GatedFrame`, readiness, actions |
 | `signalGate.ts` | Confidence/stability/validation gating, talking hold, stale detection, readiness |
 | `breathSegmenter.ts` | Splits the breathing trace into inhale/exhale segments with smoothing and hysteresis |
-| `blinkTracker.ts` | Turns blink detections into blinks with durations and live held time |
-| `calibration.ts` | waits for the breathing signal, 15 s rest, two agreeing slow exhales; blinks-only fallback |
+| `eyeClosure.ts` | Times eye closures from face-landmark openness against the person's open-eye level |
+| `blinkTracker.ts` | Fallback when no landmarks arrive: turns blink detections into blinks with durations |
+| `calibration.ts` | Waits for the breathing signal, 15 s rest, two agreeing slow exhales; blinks-only fallback |
 | `switchMachine.ts` | Slow exhale -> NEXT_ITEM; held/double blink -> SELECT; dwell/keyboard/caregiver fallbacks; cooldown |
 | `sessionLogger.ts` | Privacy-safe event log, JSON and Markdown export |
 | `controller.ts` | Wires everything into one session object with modes |
+| `replay.ts` | Runs a recorded session through the same engine |
 
 ### Signal flow
 
@@ -101,6 +108,29 @@ sequenceDiagram
 - Cooldown: 1,200 ms after any action.
 - Fallbacks: dwell and keyboard are debounced at 300 ms and blocked while paused; caregiver override is never blocked.
 
+### Engine states
+
+```mermaid
+stateDiagram-v2
+    [*] --> Uncalibrated
+    Uncalibrated --> Calibrating : start calibration
+    Calibrating --> Rest : breathing signal trusted
+    Rest --> PromptSlowExhale : rest phase complete
+    PromptSlowExhale --> Ready : two slow breaths out agree
+    Calibrating --> Ready : breathing unreadable, use blinks only
+    PromptSlowExhale --> Uncalibrated : not seen clearly, try again
+    Calibrating --> Uncalibrated : cancelled
+
+    Ready --> Ready : slow exhale = Next<br/>held or double blink = Select<br/>eyes shut 2 s = Back
+    Ready --> LowSignal : nothing usable, stale, camera not ready, or talking
+    LowSignal --> Ready : signal recovers
+    Ready --> Paused : Pause
+    LowSignal --> Paused : Pause
+    Paused --> Ready : Resume
+```
+
+Keyboard, dwell and caregiver inputs work in low signal and before calibration.
+
 ## Local status bridge
 
 `electron/statusBridge.ts` starts a read-only HTTP server on `127.0.0.1:47831`:
@@ -119,7 +149,7 @@ See the `HushkeyApi` interface.
 
 ## Configuration
 
-At startup `electron/env.ts` loads `.env` (working directory, then app root, then the executable folder when packaged) unless `PRESAGE_API_KEY` is already set, and never overrides existing variables.
+At startup `electron/env.ts` loads `.env` (working directory, app root, the executable folder, then the app data folder) until one provides the key. It reads nothing if `PRESAGE_API_KEY` is already set, and never overrides existing variables.
 
 ## Build
 
@@ -127,7 +157,7 @@ At startup `electron/env.ts` loads `.env` (working directory, then app root, the
 
 ## UI (`renderer/`, React + Vite)
 
-Consent screen, personal calibration screen, and the switch workbench with Reading, Quick Phrases, Media and Call for Help, plus the caregiver override panel, session-log export, and switch instruments (exhale ribbon, blink-hold meter, signal gauge). It talks to `window.hushkey` and starts `window.HushkeyCamera` after consent. Cancel calibration calls `hushkey:cancel-calibrate`. Without the Electron bridge (plain browser) it runs in Keyboard + Dwell Fallback Mode and shows no simulated signals. Export in that mode downloads a local UI event log.
+Four screens: consent (`ConsentGate`), calibration (`Calibration`), practice (`Practice`) and the workbench (`Workbench`: Reading, Quick Phrases, Media, Call for Help, caregiver panel with session-log export). `LiveSignal` and `Instruments` show the live breathing wave, eye openness and signal quality from the SDK; `Feedback` plays the gesture ticks. It talks to `window.hushkey` and starts `window.HushkeyCamera` after consent. Cancel calibration calls `hushkey:cancel-calibrate`. Without the Electron bridge (plain browser) it runs in Keyboard + Dwell Fallback Mode and shows no simulated signals. Export in that mode downloads a local UI event log. `useSwitchNav` gives every screen the same switch, keyboard and dwell behaviour.
 
 ## Showcase site (`site/`, React + Vite)
 
