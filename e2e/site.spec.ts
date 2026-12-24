@@ -53,7 +53,7 @@ async function assertReadableContrast(page: Page) {
       const style = getComputedStyle(el);
       return { selector, color: style.color, background: style.backgroundColor, fontSize: style.fontSize };
     };
-    return [sample('h1'), sample('.lede'), sample('.site-header nav a'), sample('.btn-breath')].filter(Boolean);
+    return [sample('h1'), sample('.lede'), sample('.site-header nav a'), sample('.btn-primary')].filter(Boolean);
   });
   expect(issues.length).toBeGreaterThan(0);
   const ratios = await page.evaluate(() => {
@@ -78,7 +78,7 @@ async function assertReadableContrast(page: Page) {
       }
       return [20, 17, 14] as const;
     }
-    const selectors = ['h1', '.lede', 'h1 em', '.hero-stats dt', '.honest-banner'];
+    const selectors = ['h1', '.lede', 'h1 em', '.gestures strong', '.honest-banner'];
     return selectors.map((selector) => {
       const el = document.querySelector(selector);
       if (!el) return { selector, ratio: 0 };

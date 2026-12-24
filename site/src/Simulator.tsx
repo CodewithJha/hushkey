@@ -545,7 +545,7 @@ export function Simulator() {
           <div className="sim-actions">
             <button
               type="button"
-              className="btn btn-breath"
+              className="btn btn-primary"
               data-exhale
               onPointerDown={(e) => {
                 e.preventDefault();
@@ -557,7 +557,7 @@ export function Simulator() {
             >
               Hold to exhale
             </button>
-            <button type="button" className="btn btn-blink" onClick={() => runBlink('Simulated held blink')}>
+            <button type="button" className="btn" onClick={() => runBlink('Simulated held blink')}>
               Blink to select
             </button>
             <button
@@ -748,7 +748,7 @@ export function Simulator() {
           <div className="care-actions">
             <button
               type="button"
-              className="btn btn-breath"
+              className="btn btn-primary"
               onClick={() => {
                 setPaused(false);
                 closeCare();

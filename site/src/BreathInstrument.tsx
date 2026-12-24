@@ -104,32 +104,23 @@ export function BreathInstrument({
 
       const breath = reduced ? 0.55 : idleRef.current ? idleBreath(now) : s.breath;
       const gated = s.talking || s.lowSignal || s.paused;
-      const ink = '#f3eadc';
-      const mist = '#b7aa9a';
-      const breathCol = gated ? '#8a7d6c' : '#8fb89a';
-      const blinkCol = gated ? '#8a7d6c' : '#d4a45a';
-      const alertCol = '#c45d4a';
+      const ink = '#f5f5f5';
+      const mist = '#9e9e9e';
+      const breathCol = gated ? '#6b6b6b' : '#4ade80';
+      const blinkCol = gated ? '#6b6b6b' : '#f5f5f5';
+      const alertCol = '#ff5c5c';
 
       // Studio plate
-      ctx.fillStyle = '#1a1612';
+      ctx.fillStyle = '#0a0a0a';
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgb(243 234 220 / 0.08)';
-      ctx.lineWidth = 1;
-      for (let x = 24; x < w; x += 28) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-        ctx.stroke();
-      }
-
       // Breath well
       const cx = w * 0.28;
       const cy = h * 0.48;
       const baseR = Math.min(w, h) * 0.22;
       const swell = baseR * (0.78 + breath * 0.28 + s.exhale * 0.08);
       const grd = ctx.createRadialGradient(cx, cy, swell * 0.2, cx, cy, swell * 1.35);
-      grd.addColorStop(0, gated ? 'rgb(138 125 108 / 0.18)' : 'rgb(143 184 154 / 0.28)');
-      grd.addColorStop(1, 'rgb(26 22 18 / 0)');
+      grd.addColorStop(0, gated ? 'rgb(107 107 107 / 0.18)' : 'rgb(74 222 128 / 0.16)');
+      grd.addColorStop(1, 'rgb(10 10 10 / 0)');
       ctx.fillStyle = grd;
       ctx.beginPath();
       ctx.arc(cx, cy, swell * 1.35, 0, Math.PI * 2);
@@ -142,7 +133,7 @@ export function BreathInstrument({
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(cx, cy, swell * 0.62, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgb(243 234 220 / 0.18)';
+      ctx.strokeStyle = 'rgb(245 245 245 / 0.18)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -158,20 +149,20 @@ export function BreathInstrument({
       ctx.stroke();
       ctx.beginPath();
       ctx.ellipse(bx, by, br * 0.42, br * 0.42 * (1 - close * 0.7), 0, 0, Math.PI * 2);
-      ctx.fillStyle = close > 0.85 ? blinkCol : 'rgb(212 164 90 / 0.18)';
+      ctx.fillStyle = close > 0.85 ? blinkCol : 'rgb(245 245 245 / 0.16)';
       ctx.fill();
 
       if (s.selectPulse > 0) {
         ctx.beginPath();
         ctx.arc(bx, by, br + s.selectPulse * 28, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgb(212 164 90 / ${0.7 * (1 - s.selectPulse)})`;
+        ctx.strokeStyle = `rgb(245 245 245 / ${0.7 * (1 - s.selectPulse)})`;
         ctx.lineWidth = 3;
         ctx.stroke();
       }
       if (s.nextPulse > 0) {
         ctx.beginPath();
         ctx.arc(cx, cy, swell + s.nextPulse * 22, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgb(143 184 154 / ${0.65 * (1 - s.nextPulse)})`;
+        ctx.strokeStyle = `rgb(74 222 128 / ${0.65 * (1 - s.nextPulse)})`;
         ctx.lineWidth = 3;
         ctx.stroke();
       }
@@ -180,13 +171,13 @@ export function BreathInstrument({
       const ribbonY = h * 0.82;
       const ribbonX = 28;
       const ribbonW = w - 56;
-      ctx.fillStyle = 'rgb(243 234 220 / 0.08)';
+      ctx.fillStyle = 'rgb(245 245 245 / 0.1)';
       ctx.fillRect(ribbonX, ribbonY, ribbonW, 10);
       const fill = Math.min(1, s.exhale / EXHALE_THRESHOLD);
-      ctx.fillStyle = fill >= 1 ? '#d4a45a' : breathCol;
+      ctx.fillStyle = fill >= 1 ? ink : breathCol;
       ctx.fillRect(ribbonX, ribbonY, ribbonW * fill, 10);
       const threshX = ribbonX + ribbonW;
-      ctx.strokeStyle = '#d4a45a';
+      ctx.strokeStyle = ink;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(threshX, ribbonY - 8);
@@ -196,28 +187,28 @@ export function BreathInstrument({
       drawWave(ctx, w, h * 0.62, 10 + breath * 16 + s.exhale * 10, reduced ? 0 : now / 700, breathCol, 1.8);
 
       ctx.fillStyle = mist;
-      ctx.font = '500 11px "IBM Plex Mono", ui-monospace, monospace';
-      ctx.fillText('BREATH WELL', 20, 22);
+      ctx.font = '700 12px "Atkinson Hyperlegible", system-ui, sans-serif';
+      ctx.fillText('Breath', 20, 22);
       const confLabel = Math.round(s.confidence) + ' / 100';
       const confW = ctx.measureText(confLabel).width;
-      if (w >= 400) ctx.fillText('OPTICAL BLINK', Math.max(128, w * 0.5), 22);
+      if (w >= 400) ctx.fillText('Eyes', Math.max(128, w * 0.5), 22);
       ctx.fillStyle = ink;
       ctx.fillText(confLabel, w - 20 - confW, 22);
       ctx.fillStyle = mist;
-      ctx.fillText('EXHALE THRESHOLD', ribbonX, ribbonY - 12);
+      ctx.fillText('Slow breath out', ribbonX, ribbonY - 12);
 
       if (s.talking) {
         ctx.fillStyle = alertCol;
-        ctx.fillText('WAITING WHILE YOU TALK', 20, h - 16);
+        ctx.fillText('Waiting while you talk', 20, h - 16);
       } else if (s.lowSignal) {
-        ctx.fillStyle = '#d4a45a';
-        ctx.fillText('BREATHING WEAK · BLINKS WORK', 20, h - 16);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText('Breathing weak, blinks still work', 20, h - 16);
       } else if (s.paused) {
         ctx.fillStyle = mist;
-        ctx.fillText('CAREGIVER PAUSE', 20, h - 16);
+        ctx.fillText('Caregiver pause', 20, h - 16);
       } else {
         ctx.fillStyle = mist;
-        ctx.fillText('READY', 20, h - 16);
+        ctx.fillText('Ready', 20, h - 16);
       }
 
       raf = requestAnimationFrame(draw);

@@ -2,6 +2,7 @@ import { Simulator } from './Simulator';
 import { Pipeline } from './Pipeline';
 import { BreathInstrument, type InstrumentSignals } from './BreathInstrument';
 import { BANNER, DESKTOP_APP, REPO } from './content';
+import appHome from '../../docs/assets/workbench-home.png';
 
 const NAV = [
   ['simulator', 'Simulator'],
@@ -47,6 +48,9 @@ export function App() {
 
       <header className="site-header">
         <a href="#top" className="wordmark">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+            <path d="M3 13c2.5-5 5.5-5 9-1s6.5 4 9-1" />
+          </svg>
           Hushkey
         </a>
         <nav aria-label="Sections">
@@ -76,7 +80,7 @@ export function App() {
               Next. Close your eyes about a second for Select, two seconds for Back.
             </p>
             <div className="hero-actions">
-              <a className="btn btn-breath" href="#simulator">
+              <a className="btn btn-primary" href="#simulator">
                 Play the simulator
               </a>
               <a className="btn" href={DESKTOP_APP}>
@@ -88,25 +92,28 @@ export function App() {
             </div>
           </div>
           <HeroInstrument />
-          <dl className="hero-stats">
-            <div>
-              <dt>0</dt>
-              <dd>frames leave the device</dd>
-            </div>
-            <div>
-              <dt>Off</dt>
-              <dd>SDK telemetry</dd>
-            </div>
-            <div>
-              <dt>4</dt>
-              <dd>workspaces, one switch</dd>
-            </div>
-          </dl>
+          <ul className="gestures" aria-label="Gestures">
+            {[
+              ['Next', 'Breathe out slowly', 'The highlight moves on.'],
+              ['Select', 'Close your eyes about a second, then open', 'Or blink twice.'],
+              ['Back', 'Keep your eyes shut for two seconds', 'Natural blinks are ignored.'],
+            ].map(([action, how, note]) => (
+              <li key={action}>
+                <strong>{action}</strong>
+                {how}
+                <span>{note}</span>
+              </li>
+            ))}
+          </ul>
         </section>
+
+        <figure className="app-shot wrap">
+          <img src={appHome} width={2560} height={1600} alt="The Hushkey desktop app: live SmartSpectra signals above four large choices, with Reading highlighted" />
+          <figcaption>The desktop app, reading a test video of a generated face, not a real person.</figcaption>
+        </figure>
 
         <section id="simulator" className="wrap section">
           <div className="section-head">
-            <p className="eyebrow">Centerpiece demo</p>
             <h2>Try the switch in this browser.</h2>
             <p>
               Hold Space or the Exhale button until the ribbon is full: the highlight moves on. Press Enter or Blink to
@@ -119,7 +126,6 @@ export function App() {
 
         <section id="pipeline" className="wrap section">
           <div className="section-head">
-            <p className="eyebrow">How the signal pipeline works</p>
             <h2>From a chest movement to a switch press.</h2>
             <p>Select a stage to read what it does. Every stage is visible in the desktop app; this page simulates the same rules.</p>
           </div>
@@ -128,7 +134,6 @@ export function App() {
 
         <section id="privacy" className="wrap section">
           <div className="section-head">
-            <p className="eyebrow">Consent, privacy and safety by design</p>
             <h2>The camera asks first. And keeps what it sees to itself.</h2>
           </div>
           <ul className="privacy-list">
@@ -150,7 +155,6 @@ export function App() {
 
         <section id="setup" className="wrap section">
           <div className="section-head">
-            <p className="eyebrow">Desktop quickstart</p>
             <h2>Download it, or run from source.</h2>
           </div>
           <div className="setup-grid">
