@@ -9,6 +9,8 @@ interface Props {
   engine: Engine;
   onContinue: () => void;
   onSkip: () => void;
+  /** Back to the first screen, where the camera can be restarted or the key replaced. */
+  onCamera: () => void;
 }
 
 const LABELS: Record<string, string> = {
@@ -17,36 +19,57 @@ const LABELS: Record<string, string> = {
   blinks: 'Use blinks only',
   skip: 'Use keyboard / dwell instead',
   cancel: 'Cancel and use keyboard / dwell',
+  keep: 'Cancel, keep my old calibration',
+  breathing: 'Try breathing again',
+  camera: 'Fix the camera or key',
 };
 
-export function Calibration({ engine, onContinue, onSkip }: Props) {
+const AUTO_BLINKS_S = 20;
+
+export function Calibration({ engine, onContinue, onSkip, onCamera }: Props) {
   const cal = engine.calibration;
   const phase = cal?.phase ?? 'idle';
   const running = phase === 'settling' || phase === 'rest' || phase === 'prompt_slow_exhale';
   const [showPreview, setShowPreview] = useState(true);
+  const calibrated = engine.status?.calibrated === true;
+  // With no calibration yet, no gesture can press a button, so a blinks-only user would be stuck here.
+  const stuck = phase === 'failed' && engine.status?.calibrated === false && !engine.error;
+  const [left, setLeft] = useState(AUTO_BLINKS_S);
+  const { startCalibration } = engine;
+
+  useEffect(() => {
+    if (!stuck) return;
+    const end = Date.now() + AUTO_BLINKS_S * 1000;
+    const id = window.setInterval(() => {
+      const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      setLeft(s);
+      if (s === 0) {
+        window.clearInterval(id);
+        void startCalibration(true);
+      }
+    }, 250);
+    return () => {
+      window.clearInterval(id);
+      setLeft(AUTO_BLINKS_S);
+    };
+  }, [stuck, startCalibration]);
 
   useEffect(() => {
     if (phase === 'idle') void engine.startCalibration();
     // Start once on entry.
   }, []);
 
-  const items =
+  const keep = { id: 'keep', onSelect: () => void engine.cancelCalibration().then(onContinue) };
+  const blinks = { id: 'blinks', onSelect: () => void startCalibration(true) };
+  const again = (id: string) => ({ id, onSelect: () => void startCalibration() });
+  const fix = engine.error ? [{ id: 'camera', onSelect: () => void engine.cancelCalibration().then(onCamera) }] : [];
+  const choices =
     phase === 'done'
-      ? [{ id: 'continue', onSelect: onContinue }]
+      ? [{ id: 'continue', onSelect: onContinue }, ...(engine.status?.blinkOnly ? [again('breathing')] : [])]
       : phase === 'failed'
-        ? [
-            { id: 'retry', onSelect: () => void engine.startCalibration() },
-            { id: 'blinks', onSelect: () => void engine.startCalibration(true) },
-            { id: 'skip', onSelect: onSkip },
-          ]
-        : [
-            {
-              id: 'cancel',
-              onSelect: () => {
-                void engine.cancelCalibration().then(() => onSkip());
-              },
-            },
-          ];
+        ? [...(calibrated ? [keep] : []), again('retry'), blinks, { id: 'skip', onSelect: onSkip }]
+        : [calibrated ? keep : { id: 'cancel', onSelect: () => void engine.cancelCalibration().then(onSkip) }, blinks];
+  const items = [...fix, ...choices];
   const nav = useSwitchNav({ items, event: engine.lastEvent });
 
   const guide =
@@ -95,6 +118,11 @@ export function Calibration({ engine, onContinue, onSkip }: Props) {
             Current state: <strong className="text-fg">{readinessLabel(engine)}</strong>
             {cal?.message ? ' · ' + cal.message : ''}
           </p>
+          {stuck && (
+            <p role="status" className="mt-2 text-base">
+              Switching to blinks only in {left} s, so you are not stuck.
+            </p>
+          )}
           {engine.cameraHint && <p className="text-warn mt-2 text-sm">{engine.cameraHint}</p>}
           {engine.error && (
             <p role="alert" className="text-alert mt-2 text-sm">

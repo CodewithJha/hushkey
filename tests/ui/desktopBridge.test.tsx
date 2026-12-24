@@ -32,6 +32,7 @@ function desktopBridge() {
       getState: async () => ({ status: current() }),
       setMode: async () => status(current()),
       setHelp: async () => undefined,
+      stop: async () => undefined,
       fallback: async (input: { kind: string; action: string }) => {
         sent.push(input.action);
         if (sent.length > 20) throw new Error('echo loop');

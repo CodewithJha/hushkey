@@ -10,7 +10,9 @@ interface Props {
 
 export function ConsentGate({ engine, onDone }: Props) {
   const desktop = engine.mode === 'desktop';
-  const needsKey = desktop && engine.status?.sdk?.keyConfigured === false;
+  const missingKey = engine.status?.sdk?.keyConfigured === false;
+  // A rejected key must be replaceable here; there is no other place to change it.
+  const needsKey = desktop && (missingKey || /API key/.test(engine.error ?? ''));
   const keyInput = useRef<HTMLInputElement>(null);
   const choices = [
     ...(desktop
@@ -31,7 +33,7 @@ export function ConsentGate({ engine, onDone }: Props) {
       } },
     ...(needsKey ? [{ id: 'key', onSelect: () => keyInput.current?.focus() }] : []),
   ];
-  const nav = useSwitchNav({ items: choices });
+  const nav = useSwitchNav({ items: choices, enabled: !engine.starting });
 
   return (
     <main className="stagger mx-auto flex min-h-full max-w-3xl flex-col justify-center gap-5 px-6 py-8">
@@ -80,18 +82,21 @@ export function ConsentGate({ engine, onDone }: Props) {
           <button
             type="button"
             {...nav.itemProps('camera')}
+            disabled={engine.starting}
+            aria-busy={engine.starting}
             className={
               'btn relative min-h-14 flex-1 px-6 text-lg ' +
               (nav.isFocused('camera') ? 'sw-focus' : '')
             }
           >
             <span className="dwell-ring" style={{ ['--dwell' as string]: nav.dwellFor('camera') }} />
-            I agree — start the camera
+            {engine.starting ? 'Starting camera and Presage SDK…' : 'I agree — start the camera'}
           </button>
         )}
         <button
           type="button"
           {...nav.itemProps('fallback')}
+          disabled={engine.starting}
           className={
             'btn relative min-h-14 flex-1 px-6 text-lg ' +
             (nav.isFocused('fallback') ? 'sw-focus' : '')
@@ -111,8 +116,9 @@ export function ConsentGate({ engine, onDone }: Props) {
           }}
         >
           <label htmlFor="api-key" className="w-full text-sm">
-            The camera switch needs a free Presage API key from physiology.presagetech.com. Paste it once; it is saved
-            on this computer only.
+            {missingKey
+              ? 'The camera switch needs a free Presage API key from physiology.presagetech.com. Paste it once; it is saved on this computer only.'
+              : 'Paste a working Presage API key from physiology.presagetech.com, save it, then start the camera again.'}
           </label>
           <input
             id="api-key"

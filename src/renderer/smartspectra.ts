@@ -85,6 +85,8 @@ export class HushkeyCamera {
     } catch {
       return ERROR_TEXT[SmartSpectraErrorCode.kInputUnavailable]!;
     }
+    // Unplugging ends the track without any SDK error.
+    this.camera.getVideoTracks()[0]?.addEventListener('ended', () => this.cb.onError?.('The camera stopped. Check it is connected.', true));
     const sdk = new SmartSpectraSDK({
       apiKey: config.apiKey,
       requestedMetrics: REQUESTED_METRICS,

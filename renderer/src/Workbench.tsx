@@ -36,15 +36,17 @@ const WORKSPACES: Array<{ id: Exclude<View, 'home'>; name: string; blurb: string
 interface Props {
   engine: Engine;
   onRecalibrate: () => void;
+  /** Back to the first screen to start, or restart, the camera. */
+  onCamera: () => void;
 }
 
-export function Workbench({ engine, onRecalibrate }: Props) {
+export function Workbench({ engine, onRecalibrate, onCamera }: Props) {
   const [view, setView] = useState<View>('home');
   const [helpActive, setHelpActive] = useState(false);
   const [caregiverOpen, setCaregiverOpen] = useState(false);
   const [lastSpoken, setLastSpoken] = useState<string | null>(null);
   const [speechNote, setSpeechNote] = useState<string | null>(null);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(speechMuted);
   const [exportNote, setExportNote] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
 
@@ -105,7 +107,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
     engine.recordLocal('action', 'CALL_FOR_HELP', 'ui');
   }, [engine]);
 
-  const [phoneUrl, setPhoneUrl] = useState<string | null>(null);
+  const { phoneUrl, setPhoneUrl } = engine;
   const [phoneNote, setPhoneNote] = useState<string | null>(null);
   const togglePhone = async () => {
     const r = await engine.bridge?.setPhoneAlert(!phoneUrl);
@@ -208,6 +210,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
 
   const nav = useSwitchNav({
     items,
+    report: engine.reportFallback,
     autoMs: autoScan ? AUTO_SCAN_MS : undefined,
     hold: autoScan && engine.status!.gesture.blinkHeldMs > 0,
     enabled: !caregiverOpen && !engine.pausedByCaregiver && !helpActive,
@@ -217,6 +220,21 @@ export function Workbench({ engine, onRecalibrate }: Props) {
     // Only a caregiver can end an alert; a stray blink must not cancel it.
     blocked: engine.pausedByCaregiver || helpActive,
   });
+
+  const openCaregiver = useCallback(() => {
+    setCaregiverOpen(true);
+    void engine.setPaused(true);
+  }, [engine]);
+
+  // Tab belongs to scanning, so the caregiver panel has its own key.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).tagName === 'INPUT';
+      if (e.key.toLowerCase() === 'c' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey && !helpActive) openCaregiver();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [openCaregiver, helpActive]);
 
   useEffect(() => {
     if (playing && sound.current) {
@@ -268,14 +286,12 @@ export function Workbench({ engine, onRecalibrate }: Props) {
           >
             Export Markdown
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setCaregiverOpen(true);
-              void engine.setPaused(true);
-            }}
-            className="btn border-fg min-h-9 px-4 text-sm"
-          >
+          {engine.mode === 'desktop' && !engine.usingCamera && (
+            <button type="button" onClick={onCamera} className="btn btn-primary min-h-9 px-4 text-sm">
+              Turn on camera
+            </button>
+          )}
+          <button type="button" onClick={openCaregiver} aria-keyshortcuts="c" className="btn border-fg min-h-9 px-4 text-sm">
             Caregiver override
           </button>
         </div>
@@ -299,6 +315,15 @@ export function Workbench({ engine, onRecalibrate }: Props) {
           )}
           {lowSignal && engine.cameraHint && <p className="text-warn text-sm">{engine.cameraHint}</p>}
           <CameraPreview stream={engine.previewStream} visible={showPreview && previewAllowed} />
+        </div>
+      )}
+
+      {engine.usingCamera && engine.error && (
+        <div role="alert" className="border-alert bg-alert/10 mx-6 mt-3 flex flex-wrap items-center justify-center gap-3 rounded-xl border px-4 py-2">
+          <span className="text-base">{engine.error}</span>
+          <button type="button" onClick={onCamera} className="btn min-h-9 px-3 text-sm">
+            Restart camera
+          </button>
         </div>
       )}
 
@@ -431,7 +456,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
               {group === null && (
                 <button type="button" {...nav.itemProps('mute')} className={cls('mute', btn)}>
                   {ring('mute')}
-                  {muted || speechMuted() ? 'Unmute speech' : 'Mute speech'}
+                  {muted ? 'Unmute speech' : 'Mute speech'}
                 </button>
               )}
               <button type="button" {...nav.itemProps('back')} className={cls('back', btn)}>
@@ -531,6 +556,9 @@ export function Workbench({ engine, onRecalibrate }: Props) {
         </span>
         <span>
           Back: eyes shut 2 s <kbd className="kbd">Esc</kbd>
+        </span>
+        <span>
+          Caregiver <kbd className="kbd">C</kbd>
         </span>
       </footer>
 

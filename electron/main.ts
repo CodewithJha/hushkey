@@ -238,8 +238,15 @@ async function createWindow(): Promise<void> {
   if (sdk.error) controller.logger.record({ kind: 'sdk', at: Date.now(), status: sdk.error });
 
   await win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  // Only the caregiver button ends a help alert, so the window cannot be closed during one.
+  win.on('close', (e) => {
+    if (helpSince !== null && !quitting) e.preventDefault();
+  });
   win.on('closed', () => {
     win = null;
+    // The reopened window starts with phone alerts off; the server must match.
+    void phone?.close();
+    phone = null;
   });
 }
 

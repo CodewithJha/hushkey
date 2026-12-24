@@ -108,6 +108,8 @@ export class HushkeyController {
   stop(): EngineStatus {
     if (this.running) {
       this.running = false;
+      // A stopped session is not a caregiver pause; keyboard and dwell must keep working.
+      this.paused = false;
       this.logger.record({ kind: 'session_stop', at: this.clock() });
       this.onInput?.({ t: this.clock(), kind: 'stop' });
     }
@@ -116,6 +118,8 @@ export class HushkeyController {
 
   calibrate(blinkOnly = false): CalibrationStatus {
     this.onInput?.({ t: this.clock(), kind: 'calibrate', ...(blinkOnly ? { blinkOnly } : {}) });
+    // Recalibrating starts from the caregiver panel, which pauses; a paused gate would accept nothing.
+    this.paused = false;
     if (blinkOnly) {
       const before = this.calibration.currentPhase;
       const done = this.calibration.blinkOnly();

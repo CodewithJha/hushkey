@@ -83,6 +83,16 @@ describe('loadDotEnv', () => {
     expect(env).toEqual({});
   });
 
+  it('looks further when an earlier .env has no key', () => {
+    const user = mkdtempSync(path.join(tmpdir(), 'hushkey-user-'));
+    writeFileSync(path.join(dir, '.env'), 'PRESAGE_API_KEY=\nOTHER=x\n');
+    writeFileSync(path.join(user, '.env'), 'PRESAGE_API_KEY=saved\n');
+    const env: NodeJS.ProcessEnv = {};
+    loadDotEnv({ cwd: dir, appRoot: dir, userDir: user, env });
+    expect(env.PRESAGE_API_KEY).toBe('saved');
+    rmSync(user, { recursive: true, force: true });
+  });
+
   it('reads the executable folder when earlier locations have no .env', () => {
     writeFileSync(path.join(dir, '.env'), 'PRESAGE_API_KEY=from-exec\n');
     const env: NodeJS.ProcessEnv = {};

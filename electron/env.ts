@@ -3,8 +3,9 @@
  *
  * Looked up, in order: the current working directory, the app root (the folder
  * holding package.json, two levels above dist/electron), the folder containing
- * the executable and the app's data folder. Existing environment variables always
- * win, and when PRESAGE_API_KEY is already set no file is read at all.
+ * the executable and the app's data folder, until one provides the key. Existing
+ * environment variables always win, and when PRESAGE_API_KEY is already set no
+ * file is read at all.
  * The key is never logged.
  */
 import { readFileSync, statSync } from 'node:fs';
@@ -20,7 +21,7 @@ export interface LoadEnvOptions {
 }
 
 export interface LoadEnvResult {
-  /** The .env file that was read, or null when none was read. */
+  /** The .env file that provided the key, else the first one read, else null. */
   file: string | null;
   /** Names of variables that were set from the file (never their values). */
   loaded: string[];
@@ -65,6 +66,8 @@ export function loadDotEnv(options: LoadEnvOptions = {}): LoadEnvResult {
   if (options.execDir) dirs.push(options.execDir);
   if (options.userDir) dirs.push(options.userDir);
   const seen = new Set<string>();
+  const loaded: string[] = [];
+  let first: string | null = null;
   for (const dir of dirs) {
     const file = path.resolve(dir, '.env');
     if (seen.has(file)) continue;
@@ -76,13 +79,14 @@ export function loadDotEnv(options: LoadEnvOptions = {}): LoadEnvResult {
     } catch {
       continue;
     }
-    const loaded: string[] = [];
+    first ??= file;
     for (const [key, value] of Object.entries(parsed)) {
-      if (env[key] !== undefined) continue;
+      if (env[key] !== undefined || !value) continue;
       env[key] = value;
       loaded.push(key);
     }
-    return { file, loaded };
+    // A .env without the key, such as another project's, must not hide the saved one.
+    if (env.PRESAGE_API_KEY) return { file, loaded };
   }
-  return { file: null, loaded: [] };
+  return { file: first, loaded };
 }

@@ -28,6 +28,11 @@ export interface Engine {
   error: string | null;
   cameraHint: string | null;
   previewStream: MediaStream | null;
+  /** True while the camera and SDK are starting. */
+  starting: boolean;
+  /** Address of the caregiver phone page while it is on. */
+  phoneUrl: string | null;
+  setPhoneUrl(url: string | null): void;
   grantConsent(): Promise<boolean>;
   saveApiKey(key: string): Promise<void>;
   useFallback(): void;
@@ -63,6 +68,9 @@ export function useEngine(): Engine {
   const [error, setError] = useState<string | null>(null);
   const [cameraHint, setCameraHint] = useState<string | null>(null);
   const [previewStream, setPreviewStream] = useState<MediaStream | null>(null);
+  const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
+  const [phoneUrl, setPhoneUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!bridge) return;
@@ -91,10 +99,21 @@ export function useEngine(): Engine {
     };
   }, [bridge]);
 
+  const stopCamera = useCallback(async () => {
+    const camera = cameraRef.current;
+    cameraRef.current = null;
+    setPreviewStream(null);
+    setUsingCamera(false);
+    await camera?.stop().catch(() => undefined);
+  }, []);
+
   const grantConsent = useCallback(async () => {
-    if (!bridge) return false;
+    if (!bridge || startingRef.current) return false;
+    startingRef.current = true;
+    setStarting(true);
     setError(null);
     try {
+      await stopCamera();
       const consent = await bridge.setConsent(true);
       if (!consent.granted) {
         setError('Consent was not recorded.');
@@ -130,8 +149,11 @@ export function useEngine(): Engine {
       setError(e instanceof Error ? e.message : String(e));
       setDecided(true);
       return false;
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
     }
-  }, [bridge]);
+  }, [bridge, stopCamera]);
 
   const saveApiKey = useCallback(
     async (key: string) => {
@@ -147,10 +169,13 @@ export function useEngine(): Engine {
     [bridge],
   );
 
+  // Choosing keyboard and dwell turns the camera off, not only the screen's use of it.
   const useFallback = useCallback(() => {
     setDecided(true);
-    setUsingCamera(false);
-  }, []);
+    setError(null);
+    void stopCamera();
+    void bridge?.stop();
+  }, [bridge, stopCamera]);
 
   const startCalibration = useCallback(async (blinkOnly?: boolean) => {
     if (!bridge) return;
@@ -191,21 +216,17 @@ export function useEngine(): Engine {
   const revokeConsent = useCallback(async () => {
     if (!bridge) return;
     try {
-      await cameraRef.current?.stop();
-      cameraRef.current = null;
-      setPreviewStream(null);
+      await stopCamera();
       await bridge.stop();
       await bridge.setConsent(false);
-      setUsingCamera(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [bridge]);
+  }, [bridge, stopCamera]);
 
   // Log keyboard / dwell input with the backend so session logs are complete. The UI acts on it locally.
   const reportFallback = useCallback(
     (kind: FallbackKind, action: SwitchAction) => {
-      if (!bridge) return;
       if (bridge) bridge.fallback({ kind, action }).catch(() => undefined);
       else localLog.current.record({ kind: 'action', at: Date.now(), action, source: kind });
     },
@@ -268,6 +289,9 @@ export function useEngine(): Engine {
     error,
     cameraHint,
     previewStream,
+    starting,
+    phoneUrl,
+    setPhoneUrl,
     grantConsent,
     saveApiKey,
     useFallback,

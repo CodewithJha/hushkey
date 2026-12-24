@@ -23,6 +23,7 @@ export function App() {
       <Calibration
         engine={engine}
         onContinue={() => setScreen('workbench')}
+        onCamera={() => setScreen('consent')}
         onSkip={() => {
           void engine.cancelCalibration();
           engine.useFallback();
@@ -31,5 +32,14 @@ export function App() {
       />
     );
   }
-  return <Workbench engine={engine} onRecalibrate={() => setScreen('calibration')} />;
+  return (
+    <Workbench
+      engine={engine}
+      onRecalibrate={() => {
+        void engine.startCalibration();
+        setScreen('calibration');
+      }}
+      onCamera={() => setScreen('consent')}
+    />
+  );
 }

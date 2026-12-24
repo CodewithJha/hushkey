@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { SwitchEvent } from '../../src/engine/types';
 
 export interface SwitchItem {
@@ -6,6 +6,14 @@ export interface SwitchItem {
   /** Runs when the item is selected. */
   onSelect: () => void;
 }
+
+// Shared by every screen: after a choice the pointer must move before dwell starts again,
+// or a resting pointer would press whatever appears under it next.
+const REARM_PX = 12;
+let pointerAt = { x: 0, y: 0 };
+let chosen: { x: number; y: number; at: number; dwell: boolean } | null = null;
+const movedSinceChoice = () => !chosen || Math.hypot(pointerAt.x - chosen.x, pointerAt.y - chosen.y) > REARM_PX;
+const noteChoice = (dwell: boolean) => (chosen = { ...pointerAt, at: performance.now(), dwell });
 
 export interface SwitchNavOptions {
   items: SwitchItem[];
@@ -24,6 +32,8 @@ export interface SwitchNavOptions {
   autoMs?: number;
   /** Stay on the lit item for now, e.g. while the eyes are shut. */
   hold?: boolean;
+  /** Records keyboard and dwell use in the session log. */
+  report?: (kind: 'keyboard' | 'dwell', action: 'NEXT_ITEM' | 'SELECT' | 'BACK') => void;
 }
 
 export interface ItemProps {
@@ -31,7 +41,7 @@ export interface ItemProps {
   onPointerEnter: (e: ReactPointerEvent) => void;
   onPointerLeave: () => void;
   onPointerMove: (e: ReactPointerEvent) => void;
-  onClick: () => void;
+  onClick: (e: ReactMouseEvent) => void;
   style?: CSSProperties;
 }
 
@@ -42,7 +52,7 @@ export interface ItemProps {
  *  - prev(): move focus back (Shift+Tab, ArrowLeft/Up)
  *  - select(): activate the focused item (held blink, Enter, Space, dwell)
  */
-export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, event, blocked = false, screen, autoMs, hold = false }: SwitchNavOptions) {
+export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, event, blocked = false, screen, autoMs, hold = false, report }: SwitchNavOptions) {
   const [index, setIndex] = useState(0);
   const [dwell, setDwell] = useState(0);
   const itemsRef = useRef(items);
@@ -101,7 +111,8 @@ export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, ev
 
   const startDwell = useCallback(
     (id: string) => {
-      if (!enabled) return;
+      if (!enabled || !movedSinceChoice()) return;
+      chosen = null;
       stopDwell();
       hoverId.current = id;
       focusId(id);
@@ -115,13 +126,22 @@ export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, ev
       dwellTimer.current = window.setTimeout(() => {
         const item = itemsRef.current.find((it) => it.id === id);
         stopDwell();
+        noteChoice(true);
+        report?.('dwell', 'SELECT');
         item?.onSelect();
       }, dwellMs);
     },
-    [dwellMs, enabled, focusId, stopDwell],
+    [dwellMs, enabled, focusId, stopDwell, report],
   );
 
   useEffect(() => stopDwell, [stopDwell]);
+
+  // A hands-free or keyboard user cannot scroll, so the lit item has to come into view.
+  const focused = items[safeIndex]?.id ?? null;
+  useEffect(() => {
+    const lit = [...document.querySelectorAll<HTMLElement>('[data-switch-id]')].find((el) => el.dataset.switchId === focused);
+    lit?.scrollIntoView?.({ block: 'nearest' });
+  }, [focused]);
 
   // An event already there when a screen opens was meant for the previous one.
   const handled = useRef(event);
@@ -145,11 +165,13 @@ export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, ev
           e.preventDefault();
           if (e.shiftKey) prev();
           else next();
+          report?.('keyboard', 'NEXT_ITEM');
           break;
         case 'ArrowRight':
         case 'ArrowDown':
           e.preventDefault();
           next();
+          report?.('keyboard', 'NEXT_ITEM');
           break;
         case 'ArrowLeft':
         case 'ArrowUp':
@@ -161,33 +183,39 @@ export function useSwitchNav({ items, enabled = true, dwellMs = 1600, onBack, ev
           // Avoid double activation when a native button already has DOM focus.
           if (target && target.tagName === 'BUTTON' && e.key === 'Enter') return;
           e.preventDefault();
+          report?.('keyboard', 'SELECT');
           select();
           break;
         case 'Escape':
+          if (onBack) report?.('keyboard', 'BACK');
           onBack?.();
           break;
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [enabled, next, prev, select, onBack]);
+  }, [enabled, next, prev, select, onBack, report]);
 
   const itemProps = useCallback(
     (id: string): ItemProps => ({
       'data-switch-id': id,
       onPointerEnter: (e) => {
-        if (e.pointerType === 'touch') return;
-        startDwell(id);
+        pointerAt = { x: e.clientX, y: e.clientY };
+        if (e.pointerType !== 'touch') startDwell(id);
       },
       onPointerMove: (e) => {
-        if (e.pointerType === 'touch' && hoverId.current !== id) startDwell(id);
+        pointerAt = { x: e.clientX, y: e.clientY };
+        if (hoverId.current !== id) startDwell(id);
       },
       onPointerLeave: () => {
         if (hoverId.current === id) stopDwell();
       },
-      onClick: () => {
+      onClick: (e) => {
         stopDwell();
-        if (!enabled) return;
+        pointerAt = { x: e.clientX, y: e.clientY };
+        // A click landing right after a dwell choice must not press twice.
+        if (!enabled || (chosen?.dwell && performance.now() - chosen.at < 1000 && !movedSinceChoice())) return;
+        noteChoice(false);
         itemsRef.current.find((it) => it.id === id)?.onSelect();
       },
     }),
