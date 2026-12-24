@@ -32,7 +32,7 @@ Scanning: items are highlighted one at a time. Slow exhale advances the highligh
 1. **Reading**: four original short passages in large type; the controls are Previous page, Next page, Smaller text, Larger text, High contrast and Back to workspaces. A progress bar shows the current page. Select activates the highlighted control.
 2. **Quick Phrases**: a grid of eight everyday phrases ("I need water", "Please adjust my pillow", "I'm comfortable", "Call my caregiver", "Yes", "No", "I am in pain", "Thank you"); select speaks the phrase with the Web Speech API and shows it in a large "Said:" line (or shows it on screen if speech is unavailable). A Mute speech control silences spoken output while keeping the on-screen line.
 3. **Media**: three ambient soundscapes (Soft rain, Slow ocean, Warm drone) generated on the device with the Web Audio API, plus Stop, Quieter, Louder and Back to workspaces. A calm visual stage shows whether a soundscape is playing.
-4. **Call for Help**: a workspace with a large CALL FOR HELP button; selecting it shows a full-width alert banner and plays a gentle repeating chime until a caregiver acknowledges it. The alert is local to this screen; it does not call emergency services or send messages.
+4. **Call for Help**: a workspace with a large CALL FOR HELP button; selecting it turns the whole screen red and repeats a loud alarm until a caregiver acknowledges it. Gestures cannot end the alert. A caregiver can also turn on a phone page on the same Wi-Fi that rings with it. It does not call emergency services.
 
 Every workbench screen shows the current readiness badge and highlights the focused item.
 
@@ -105,7 +105,7 @@ When SmartSpectra detects talking (stable detections), breath and blink gestures
 | --- | --- |
 | **Dwell** | Resting the pointer (mouse, or an eye-gaze or head pointer that moves the mouse) on an item for 1.6 s selects it |
 | **Keyboard** | Tab or arrow keys move the focus, Enter or Space selects, Escape goes back to the workspaces |
-| **Caregiver override** | A "Caregiver override" button on every workbench screen opens a panel that pauses breath and blink actions and offers Resume, Go to workspaces (keep paused), Recalibrate, Stop camera & withdraw consent, Acknowledge help alert, and session-log export |
+| **Caregiver override** | A "Caregiver override" button on every workbench screen opens a panel that pauses breath and blink actions and offers Resume, Go to workspaces (keep paused), Recalibrate, Stop camera & withdraw consent, Test alarm sound, phone alerts, and session-log export |
 
 Fallbacks work during low signal, before calibration and while talking.
 

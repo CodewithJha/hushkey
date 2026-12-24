@@ -29,6 +29,7 @@ it('one held blink presses one button, on the calibration screen too', async () 
       setConsent: async () => ({ granted: true }),
       start: async () => ({ ok: true, value: status }),
       setMode: async () => undefined,
+      setHelp: async () => undefined,
       onStatus: () => () => undefined,
       onCalibration: () => () => undefined,
       onAction: (listener: typeof emit) => {
@@ -53,4 +54,17 @@ it('one held blink presses one button, on the calibration screen too', async () 
 
   blink();
   expect(screen.getByRole('heading', { name: /the window at dawn/i })).toBeTruthy();
+
+  // Back to the home screen, on to Call for Help, and send the alert.
+  const press = (action: string) => act(() => emit({ action, source: 'long_blink', at: Date.now() }));
+  press('BACK');
+  for (let i = 0; i < 3; i++) press('NEXT_ITEM');
+  blink();
+  blink();
+  expect(screen.getByRole('alert').textContent).toMatch(/help requested/i);
+
+  // No gesture ends an alert.
+  blink();
+  press('BACK');
+  expect(screen.getByRole('alert')).toBeTruthy();
 });

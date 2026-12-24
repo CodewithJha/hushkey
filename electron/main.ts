@@ -7,7 +7,7 @@
  * processed by the native SDK in this process; only normalised metric samples
  * reach the engine, and frames are never stored.
  */
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, systemPreferences } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerSaveBlocker, session, systemPreferences } from 'electron';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -17,6 +17,7 @@ import type { FallbackInput } from '../src/engine/switchMachine';
 import type { SignalFrame } from '../src/engine/types';
 import { IPC, type AppState, type ConsentRecord, type ExportFormat, type Result } from '../src/shared/ipc';
 import { CONSENT_TEXT_VERSION, readConsent, writeConsent } from './consentStore';
+import { startPhoneAlert, type PhoneAlert } from './phoneAlert';
 import { readProfile, writeProfile } from './profileStore';
 import { initSmartSpectra, shutdownSmartSpectra } from './sdkBridge';
 import { startStatusBridge } from './statusBridge';
@@ -38,6 +39,9 @@ let consent: ConsentRecord = { granted: false, decidedAt: null, textVersion: CON
 let bridgeUrl: string | null = null;
 let tickTimer: NodeJS.Timeout | null = null;
 let savedProfileAt = 0;
+let helpSince: number | null = null;
+let phone: PhoneAlert | null = null;
+let awake: number | null = null;
 
 const isMode = (m: unknown): m is Mode => m === 'reading' || m === 'phrases' || m === 'media' || m === 'help';
 const isFallback = (f: unknown): f is FallbackInput => {
@@ -156,6 +160,27 @@ function registerIpc(): void {
     const text = fmt === 'markdown' ? controller.logger.toMarkdown() : JSON.stringify(controller.logger.toJSON(), null, 2);
     await writeFile(result.filePath, text, 'utf8');
     return { ok: true, value: { path: result.filePath } };
+  });
+
+  ipcMain.handle(IPC.setHelp, (_e, active: unknown) => {
+    helpSince = active === true ? Date.now() : null;
+    controller.logger.record({ kind: 'help', at: Date.now(), active: helpSince !== null });
+    if (awake !== null) powerSaveBlocker.stop(awake);
+    awake = null;
+    win?.flashFrame(helpSince !== null);
+    if (helpSince === null) return;
+    awake = powerSaveBlocker.start('prevent-display-sleep');
+    win?.show();
+    win?.focus();
+    app.dock?.bounce('critical');
+  });
+
+  ipcMain.handle(IPC.setPhoneAlert, async (_e, enabled: unknown) => {
+    await phone?.close();
+    phone = null;
+    if (enabled !== true) return { ok: true, value: null };
+    phone = await startPhoneAlert(() => helpSince);
+    return phone ? { ok: true, value: phone.url } : { ok: false, error: 'This computer is not on a network the phone can reach.' };
   });
 
   ipcMain.on(IPC.frames, (_e, frames: unknown) => {

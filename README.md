@@ -88,7 +88,7 @@ The readiness states shown in the app match the engine: `uncalibrated`, `calibra
 | Reading | Four original large-type pages with Previous / Next, Smaller / Larger text, High contrast, and a page progress bar. |
 | Quick Phrases | Eight everyday phrases spoken with the Web Speech API and shown on a large "Said:" line. Mute speech keeps the on-screen line. |
 | Media | Soft rain, Slow ocean and Warm drone, generated on the device with the Web Audio API, plus Stop, Quieter and Louder. |
-| Call for Help | A local full-width alert banner and repeating chime until a caregiver acknowledges it. It does not call emergency services or send messages. |
+| Call for Help | A full-screen red alert and a loud repeating alarm until a caregiver acknowledges it; gestures cannot end it. In the desktop app a caregiver can also open a page on their phone, over the same Wi-Fi, that rings with it. It does not call emergency services. |
 | Session log export | The workbench can export the local event log as JSON or Markdown. In the Electron app this uses a save dialog (`hushkey:export-log`). In Keyboard + Dwell Fallback Mode the browser downloads the file. |
 | Talking guard | Suppresses breath and blink gestures while the person is talking. |
 | Fallbacks | Dwell selection, keyboard input, and caregiver controls, so the app stays usable when the camera signal is weak, and so Back, Pause and Resume are always reachable. |

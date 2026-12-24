@@ -17,6 +17,7 @@ export type LogEvent =
   | { kind: 'calibration_cancelled'; at: number }
   | { kind: 'readiness'; at: number; readiness: Readiness; quality: QualityBand; reason: string }
   | { kind: 'talking'; at: number; talking: boolean }
+  | { kind: 'help'; at: number; active: boolean }
   | { kind: 'action'; at: number; action: SwitchAction; source: ActionSource }
   | { kind: 'suppressed'; at: number; source: ActionSource; reason: string }
   | { kind: 'sdk'; at: number; status: string };
@@ -179,6 +180,8 @@ function detail(e: LogEvent): string {
       return 'cancelled';
     case 'readiness':
       return e.readiness + ' (' + e.quality + ', ' + e.reason + ')';
+    case 'help':
+      return e.active ? 'help requested' : 'acknowledged by caregiver';
     case 'talking':
       return e.talking ? 'talking detected, gestures suppressed' : 'talking ended';
     case 'action':

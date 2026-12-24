@@ -29,6 +29,8 @@ const api: HushkeyApi = {
   fallback: (input) => ipcRenderer.invoke(IPC.fallback, input),
   setMode: (mode) => ipcRenderer.invoke(IPC.setMode, mode),
   exportLog: (format) => ipcRenderer.invoke(IPC.exportLog, format),
+  setHelp: (active) => ipcRenderer.invoke(IPC.setHelp, active === true),
+  setPhoneAlert: (enabled) => ipcRenderer.invoke(IPC.setPhoneAlert, enabled === true),
   reportFrames: (frames) => ipcRenderer.send(IPC.frames, frames),
   reportValidation: (code) => ipcRenderer.send(IPC.validation, code),
   reportSdkEvent: (status) => ipcRenderer.send(IPC.sdkEvent, status),

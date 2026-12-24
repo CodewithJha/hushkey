@@ -94,6 +94,8 @@ export interface HushkeyApi {
   fallback(input: { kind: FallbackKind; action: SwitchAction }): Promise<Result<SwitchEvent[]>>;
   setMode(mode: Mode): Promise<Result<EngineStatus>>;
   exportLog(format: 'json' | 'markdown'): Promise<Result<{ path: string } | null>>;
+  setHelp(active: boolean): Promise<void>;
+  setPhoneAlert(enabled: boolean): Promise<Result<string | null>>;
   reportFrames(frames: unknown[]): void;
   reportValidation(code: number): void;
   reportSdkEvent(status: string): void;

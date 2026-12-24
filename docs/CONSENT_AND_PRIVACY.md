@@ -45,6 +45,10 @@ The Presage API key is read from the `PRESAGE_API_KEY` environment variable, or 
 
 The read-only status bridge listens only on `127.0.0.1` and returns status and summary counts, never video or raw signals.
 
+## Caregiver phone alert (off by default)
+
+A caregiver can turn on "Alert a phone on this Wi-Fi" in the desktop app. While it is on, the app serves one page on the local network at a random, unguessable address. The page can only read whether help is wanted and since when. It is plain HTTP, so anyone who can watch the Wi-Fi traffic could see that. It turns off when the caregiver turns it off or the app quits, and is never remembered.
+
 ## No medical claims
 
 Hushkey is an access and communication aid. It does not diagnose, monitor, treat or make decisions about anyone's health. Breathing and blink signals are used only as deliberate switch inputs.

@@ -4,13 +4,13 @@ import { useSwitchNav, type SwitchItem } from './useSwitchNav';
 import { ReadinessBadge } from './StatusBits';
 import { PHRASES, READING } from './content';
 import {
-  playChime,
+  playAlarm,
   playSoundscape,
   setSpeechMuted,
   speak,
   speechMuted,
   speechSupported,
-  stopChime,
+  stopAlarm,
   type Soundscape,
   type SoundscapeId,
 } from './audio';
@@ -64,7 +64,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
   useEffect(
     () => () => {
       sound.current?.stop();
-      stopChime();
+      stopAlarm();
     },
     [],
   );
@@ -75,15 +75,28 @@ export function Workbench({ engine, onRecalibrate }: Props) {
 
   const clearHelp = useCallback(() => {
     setHelpActive(false);
-    stopChime();
+    stopAlarm();
+    engine.setHelp(false);
     setHelpNote('Help alert acknowledged.');
-  }, []);
+    setView('home');
+  }, [engine]);
 
   const triggerHelp = useCallback(() => {
     setHelpActive(true);
-    playChime();
+    setHelpNote(null);
+    playAlarm();
+    engine.setHelp(true);
     engine.recordLocal('action', 'CALL_FOR_HELP', 'ui');
   }, [engine]);
+
+  const [phoneUrl, setPhoneUrl] = useState<string | null>(null);
+  const [phoneNote, setPhoneNote] = useState<string | null>(null);
+  const togglePhone = async () => {
+    const r = await engine.bridge?.setPhoneAlert(!phoneUrl);
+    if (!r) return;
+    setPhoneUrl(r.ok ? r.value : null);
+    setPhoneNote(r.ok ? null : r.error);
+  };
 
   const say = useCallback(
     (text: string) => {
@@ -157,26 +170,17 @@ export function Workbench({ engine, onRecalibrate }: Props) {
           back,
         ];
       case 'help':
-        return helpActive
-          ? [
-              {
-                id: 'clear-help',
-                onSelect: () => {
-                  clearHelp();
-                  goHome();
-                },
-              },
-            ]
-          : [{ id: 'send-help', onSelect: triggerHelp }, back];
+        return [{ id: 'send-help', onSelect: triggerHelp }, back];
     }
-  }, [view, goHome, say, playing, stopSound, volume, helpActive, triggerHelp, clearHelp]);
+  }, [view, goHome, say, playing, stopSound, volume, triggerHelp]);
 
   const nav = useSwitchNav({
     items,
-    enabled: !caregiverOpen && !engine.pausedByCaregiver,
-    onBack: view === 'home' ? undefined : goHome,
+    enabled: !caregiverOpen && !engine.pausedByCaregiver && !helpActive,
+    onBack: view === 'home' || helpActive ? undefined : goHome,
     event: engine.lastEvent,
-    blocked: engine.pausedByCaregiver,
+    // Only a caregiver can end an alert; a stray blink must not cancel it.
+    blocked: engine.pausedByCaregiver || helpActive,
   });
 
   useEffect(() => {
@@ -203,12 +207,7 @@ export function Workbench({ engine, onRecalibrate }: Props) {
         </p>
       )}
 
-      {helpActive && (
-        <div role="alert" className="alert-live bg-alert-deep flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-2xl font-bold">
-          <span>HELP REQUESTED — caregiver needed on this screen. Please come now.</span>
-          <span className="text-base font-normal">{new Date().toLocaleTimeString()}</span>
-        </div>
-      )}
+      {helpActive && <HelpTakeover onAcknowledge={clearHelp} />}
 
       <header className="border-line flex flex-wrap items-center justify-between gap-3 border-b px-6 py-3">
         <div className="flex items-center gap-3">
@@ -459,33 +458,21 @@ export function Workbench({ engine, onRecalibrate }: Props) {
             <h1 id="help-title" className="text-3xl font-bold">
               Call for Help
             </h1>
-            {!helpActive ? (
-              <>
-                <button
-                  type="button"
-                  {...nav.itemProps('send-help')}
-                  className={cls('send-help', 'btn btn-danger min-h-44 text-4xl tracking-tight')}
-                >
-                  {ring('send-help')}
-                  CALL FOR HELP
-                </button>
-                <button type="button" {...nav.itemProps('back')} className={cls('back', btn + ' justify-self-start')}>
-                  {ring('back')}
-                  Back to workspaces
-                </button>
-              </>
-            ) : (
-              <>
-                <p className="text-xl">The alert banner and chime stay on until a caregiver acknowledges them.</p>
-                <button type="button" {...nav.itemProps('clear-help')} className={cls('clear-help', btn + ' justify-self-start')}>
-                  {ring('clear-help')}
-                  Caregiver: acknowledge alert
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              {...nav.itemProps('send-help')}
+              className={cls('send-help', 'btn btn-danger min-h-44 text-4xl tracking-tight')}
+            >
+              {ring('send-help')}
+              CALL FOR HELP
+            </button>
+            <button type="button" {...nav.itemProps('back')} className={cls('back', btn + ' justify-self-start')}>
+              {ring('back')}
+              Back to workspaces
+            </button>
             <p className="text-muted text-sm">
-              The alert is local: a full-width banner on this screen plus a gentle repeating chime. It does not call emergency
-              services or send messages by itself.
+              The whole screen turns red and a loud alarm repeats until a caregiver acknowledges it
+              {phoneUrl ? ', and the caregiver phone page rings too' : ''}. It does not call emergency services.
             </p>
           </section>
         )}
@@ -558,13 +545,19 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                   Stop camera & withdraw consent
                 </button>
               )}
-              {helpActive && (
-                <button
-                  type="button"
-                  onClick={() => clearHelp()}
-                  className="btn btn-danger min-h-12 px-4 text-base"
-                >
-                  Acknowledge help alert
+              <button
+                type="button"
+                onClick={() => {
+                  playAlarm();
+                  window.setTimeout(stopAlarm, 1200);
+                }}
+                className="btn min-h-12 px-4 text-base"
+              >
+                Test alarm sound
+              </button>
+              {engine.mode === 'desktop' && (
+                <button type="button" aria-pressed={!!phoneUrl} onClick={() => void togglePhone()} className="btn min-h-12 px-4 text-base">
+                  {phoneUrl ? 'Turn off phone alerts' : 'Alert a phone on this Wi-Fi'}
                 </button>
               )}
               <button type="button" onClick={() => void exportLog('json')} className="btn min-h-12 px-4 text-base">
@@ -574,9 +567,31 @@ export function Workbench({ engine, onRecalibrate }: Props) {
                 Export Markdown log
               </button>
             </div>
+            {phoneUrl && (
+              <p className="mt-4 text-sm">
+                Open this on the caregiver&apos;s phone, on the same Wi-Fi, and tap “Turn on alerts”:
+                <span className="border-line-strong mt-2 block rounded-lg border px-3 py-2 text-lg font-bold break-all select-all">{phoneUrl}</span>
+              </p>
+            )}
+            {phoneNote && <p className="text-warn mt-4 text-sm">{phoneNote}</p>}
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function HelpTakeover({ onAcknowledge }: { onAcknowledge: () => void }) {
+  const [since] = useState(() => new Date().toLocaleTimeString());
+  return (
+    <div role="alert" className="help-takeover fixed inset-0 z-40 grid place-content-center justify-items-center gap-5 p-8 text-center">
+      <span className="text-8xl font-bold tracking-tight">HELP</span>
+      <span className="text-3xl font-bold">Help requested. Caregiver, please come now.</span>
+      <span className="text-lg">Since {since}</span>
+      {/* Not a switch item and not focused: only a deliberate press by a caregiver ends the alert. */}
+      <button type="button" onClick={onAcknowledge} className="btn btn-primary mt-4 min-h-14 px-6 text-lg">
+        Caregiver: acknowledge alert
+      </button>
     </div>
   );
 }

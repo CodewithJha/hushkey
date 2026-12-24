@@ -21,6 +21,8 @@ export const IPC = {
   fallback: 'hushkey:fallback',
   setMode: 'hushkey:set-mode',
   exportLog: 'hushkey:export-log',
+  setHelp: 'hushkey:set-help',
+  setPhoneAlert: 'hushkey:set-phone-alert',
   // send (renderer -> main, no reply)
   frames: 'hushkey:frames',
   validation: 'hushkey:validation',
@@ -73,6 +75,9 @@ export interface HushkeyApi {
   fallback(input: FallbackInput): Promise<Result<SwitchEvent[]>>;
   setMode(mode: Mode): Promise<Result<EngineStatus>>;
   exportLog(format: ExportFormat): Promise<Result<{ path: string } | null>>;
+  setHelp(active: boolean): Promise<void>;
+  /** Serves the caregiver phone page on the local network; resolves to its URL. */
+  setPhoneAlert(enabled: boolean): Promise<Result<string | null>>;
   /** Normalised SmartSpectra frames from the renderer adapter. */
   reportFrames(frames: SignalFrame[]): void;
   reportValidation(code: number): void;

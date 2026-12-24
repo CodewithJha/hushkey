@@ -98,54 +98,37 @@ export function playSoundscape(id: SoundscapeId, volume = 0.35): Soundscape {
   };
 }
 
-let chimeTimer: number | null = null;
-let chimeNodes: Array<{ stop: () => void }> = [];
+let alarmTimer: number | null = null;
+let alarmNodes: OscillatorNode[] = [];
 
-function playChimeOnce(): void {
+function playAlarmOnce(): void {
   const ac = audioContext();
-  const notes = [784, 587.33, 784];
-  notes.forEach((f, i) => {
+  [988, 740, 988, 740].forEach((f, i) => {
     const osc = ac.createOscillator();
     const g = ac.createGain();
-    osc.type = 'triangle';
+    osc.type = 'square';
     osc.frequency.value = f;
-    const t = ac.currentTime + i * 0.42;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.28, t + 0.04);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+    g.gain.value = 0.6;
     osc.connect(g).connect(ac.destination);
-    osc.start(t);
-    osc.stop(t + 0.42);
-    chimeNodes.push({
-      stop: () => {
-        try {
-          osc.stop();
-        } catch {
-          /* already stopped */
-        }
-      },
-    });
+    osc.start(ac.currentTime + i * 0.25);
+    osc.stop(ac.currentTime + i * 0.25 + 0.22);
+    alarmNodes.push(osc);
   });
 }
 
-/** Gentle repeating chime for Call for Help. Safe to call more than once. */
-export function playChime(): void {
-  stopChime();
-  playChimeOnce();
-  chimeTimer = window.setInterval(() => playChimeOnce(), 2400);
+/** Loud two-tone alarm for Call for Help, repeating until stopped. Safe to call more than once. */
+export function playAlarm(): void {
+  stopAlarm();
+  playAlarmOnce();
+  alarmTimer = window.setInterval(playAlarmOnce, 1400);
 }
 
-export function stopChime(): void {
-  if (chimeTimer !== null) {
-    window.clearInterval(chimeTimer);
-    chimeTimer = null;
-  }
-  for (const n of chimeNodes) n.stop();
-  chimeNodes = [];
-}
-
-export function chimePlaying(): boolean {
-  return chimeTimer !== null;
+export function stopAlarm(): void {
+  if (alarmTimer !== null) window.clearInterval(alarmTimer);
+  alarmTimer = null;
+  // Stopping a node that already ended is a no-op.
+  for (const n of alarmNodes) n.stop();
+  alarmNodes = [];
 }
 
 let voice: SpeechSynthesisVoice | null = null;

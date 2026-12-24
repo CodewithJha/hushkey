@@ -38,6 +38,8 @@ export interface Engine {
   setMode(mode: Mode): void;
   exportLog(format: 'json' | 'markdown'): Promise<{ ok: true; path: string | null } | { ok: false; error: string }>;
   recordLocal(kind: 'workspace' | 'action', detail: string, source?: string): void;
+  /** Tells the desktop app a help alert started or ended. */
+  setHelp(active: boolean): void;
 }
 
 /**
@@ -232,6 +234,13 @@ export function useEngine(): Engine {
     [bridge],
   );
 
+  const setHelp = useCallback(
+    (active: boolean) => {
+      bridge?.setHelp(active).catch(() => undefined);
+    },
+    [bridge],
+  );
+
   return {
     mode,
     bridge,
@@ -254,5 +263,6 @@ export function useEngine(): Engine {
     setMode,
     exportLog,
     recordLocal,
+    setHelp,
   };
 }
