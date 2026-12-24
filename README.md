@@ -40,15 +40,15 @@ With these you can read, speak a phrase out loud, play calming sounds or call a 
 
 | Home, with live SmartSpectra signals | Practice the gestures first |
 | --- | --- |
-| ![Home screen with live signals and four choices](docs/assets/workbench-home.png) | ![Practice screen](docs/assets/practice.png) |
+| <img src="docs/assets/workbench-home.png" width="420" alt="Home screen with live signals and four choices"> | <img src="docs/assets/practice.png" width="420" alt="Practice screen"> |
 | **Quick Phrases, spoken aloud** | **Call for Help** |
-| ![Quick Phrases](docs/assets/workbench-phrases.png) | ![Call for Help alert](docs/assets/workbench-help.png) |
+| <img src="docs/assets/workbench-phrases.png" width="420" alt="Quick Phrases"> | <img src="docs/assets/workbench-help.png" width="420" alt="Call for Help alert"> |
 
 <sub>Captured from the desktop app with a test video of a generated face, not a real person.</sub>
 
 ## Features
 
-| | |
+| Feature | What it does |
 | --- | --- |
 | **Learns you** | Calibration measures your own breathing and blink, so thresholds are not fixed |
 | **Shows why** | Live breathing wave, eye openness and signal quality stay on screen. Sound is optional |
