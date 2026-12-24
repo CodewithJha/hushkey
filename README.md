@@ -38,11 +38,16 @@ With these you can read, speak a phrase out loud, play calming sounds or call a 
 
 ## See it
 
-| Home, with live SmartSpectra signals | Practice the gestures first |
-| --- | --- |
-| <img src="docs/assets/workbench-home.png" width="375" alt="Home screen with live signals and four choices"> | <img src="docs/assets/practice.png" width="420" alt="Practice screen"> |
-| **Quick Phrases, spoken aloud** | **Call for Help** |
-| <img src="docs/assets/workbench-phrases.png" width="375" alt="Quick Phrases"> | <img src="docs/assets/workbench-help.png" width="420" alt="Call for Help alert"> |
+<table>
+<tr>
+<td width="50%" align="center"><img src="docs/assets/workbench-home.png" alt="Home screen with live signals and four choices"><br><b>Home, with live SmartSpectra signals</b></td>
+<td width="50%" align="center"><img src="docs/assets/practice.png" alt="Practice screen"><br><b>Practice the gestures first</b></td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="docs/assets/workbench-phrases.png" alt="Quick Phrases"><br><b>Quick Phrases, spoken aloud</b></td>
+<td width="50%" align="center"><img src="docs/assets/workbench-help.png" alt="Call for Help alert"><br><b>Call for Help</b></td>
+</tr>
+</table>
 
 <sub>Captured from the desktop app with a test video of a generated face, not a real person.</sub>
 
