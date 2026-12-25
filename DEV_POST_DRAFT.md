@@ -76,7 +76,7 @@ What is *not* hands-free in the video, and is labelled on screen: the "I need wa
 
 ## Code
 
-{% github CodewithJha/hushkey %}
+{% github CodewithJha/hushkey no-readme %}
 
 **Download:** [Mac (Apple Silicon) or Windows x64](https://github.com/CodewithJha/hushkey/releases/latest), then paste a free API key from [physiology.presagetech.com](https://physiology.presagetech.com/). The Windows build has not been run on Windows yet. The builds are unsigned; the README shows how to open them.
 
