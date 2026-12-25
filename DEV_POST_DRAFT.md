@@ -1,119 +1,172 @@
----
-title: "Hushkey: a hands-free breath and blink calm switch for limited hand mobility"
-published: false
-tags: devchallenge, presagechallenge
----
-
 *This is a submission for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09)*
 
 ## What I Built
 
-**Hushkey** is a desktop switch for people with limited hand mobility. A deliberate **slow breath out** moves to the next item. A **held blink** or **double blink** selects it. The same Next and Select actions, plus Back, Pause and Resume, stay available through dwell selection, keyboard input, and caregiver controls.
+Imagine you are thirsty. The glass is right there. Your hands cannot lift it.
 
-The point is access, not a dashboard. Many switch setups need extra hardware, fitting, or reliable head movement. Hushkey uses a normal webcam and two movements many people can still make on purpose: breathing out slowly and blinking deliberately. SmartSpectra supplies the live camera signals. Hushkey decides when those signals are trustworthy enough to press the switch.
+So you need to tell someone. But typing needs hands, a mouse needs hands, and your phone needs hands. In the 2010 US Census, [about 19.9 million people](https://www.census.gov/newsroom/releases/archives/miscellaneous/cb12-134.html) had difficulty lifting or grasping.
 
-What makes it usable rather than just clever:
+There is good hardware for this, called a switch: a button you press with your cheek, or a tube you puff into. It works, but someone has to buy it, mount it and keep it in reach.
 
-- **Personal calibration.** Hushkey spends 15 seconds learning how the person breathes and blinks at rest, then asks for one slow breath out. Thresholds come from that person. Cancel stops calibration in the engine and restores the previous profile when one exists.
-- **Live switch instruments.** An exhale-cadence ribbon, a blink-hold meter and a signal-quality gauge show whether Next and Select can fire, including when talking suppresses gestures. The instruments use derived timings and quality bands, never raw traces.
-- **An honest readiness indicator.** The app always shows whether it is uncalibrated, calibrating, ready, low on signal, or paused, and why. It does not act on a signal it cannot trust.
-- **A talking guard.** While the person is talking, breath and blink gestures are ignored, so ordinary conversation does not trigger the switch.
-- **Four calm workspaces.** Reading (large type, font size, high contrast), spoken Quick Phrases with a mute control, on-device ambient Media, and a local Call for Help alert.
-- **Session log export.** The workbench can export the local event log as JSON or Markdown. The log never includes video or raw traces.
-- **Fallbacks that always work.** Dwell selection, keyboard input, and caregiver controls stay available, so a weak camera signal never locks someone out.
+I kept asking one question. **What if the webcam that is already on the computer could be the switch?** Think of sip-and-puff, without the tube.
 
-Hushkey is an accessibility input tool. It is not a medical device and makes no diagnostic or health claims.
+That is **Hushkey**, a desktop app you control with your breath and your eyes.
+
+![Gesture timings: eyes closed briefly is ignored, about a second selects, two seconds goes back, and one slow breath out moves to the next item](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/story/gestures.png)
+
+| You do | Hushkey does |
+| --- | --- |
+| Breathe out slowly | **Next**: the highlight moves |
+| Close your eyes for about a second | **Select** |
+| Keep them shut for two seconds or more | **Back** |
+
+Nothing to wear. Nothing to plug in.
+
+### First, it asks
+
+The camera is off when you open the app. You read what it will see and what it will keep, and only then you agree. If you say no, the app still works with a keyboard or a mouse.
+
+![Consent screen with the three gestures and a plain description of what happens to the video](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/story/consent.jpg)
+
+### Then it learns you
+
+A blink that is slow for you may be quick for me, so Hushkey does not use one fixed number. In about a minute it watches you breathe, then asks for two slow breaths out.
+
+![Calibration screen with the live breathing trace from SmartSpectra and a camera preview](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/story/calibration.jpg)
+
+These are my own numbers from one real calibration:
+
+![My natural blink is 366 ms, so Select needs 915 ms. My resting breath out is 1.4 s and my slow one 3.6 s, so anything past 2.6 s counts as Next](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/story/numbers.png)
+
+### A practice room where nothing can go wrong
+
+Before anything real, there are three tiles: Sun, Moon, Star. Breathe, close your eyes, keep them shut. Each gesture gets a tick.
+
+![Practice screen: a slow breath out moves the highlight and ticks appear as each gesture works](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/story/practice.gif)
+
+### Then you have a voice
+
+Four choices: Reading, Quick Phrases, calm Media, and Call for Help. The live breathing wave, eye meter and signal quality stay on screen, so you can always see *why* something did or did not happen.
+
+![Home screen with four choices, live signal meters and a small camera view](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/story/home.jpg)
+
+In Quick Phrases, "I need water" is inside **Needs**, and the computer can say it out loud. That was the whole point of the glass.
+
+![Quick Phrases screen with groups for Needs, Feelings and Replies](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/story/phrases.jpg)
+
+### When it matters most
+
+**Call for Help** raises a loud, full-screen alarm. The person who called cannot switch it off by accident: only a caregiver can end it. A caregiver can also turn on an alert page for a phone on the same Wi-Fi.
+
+![Full-screen red HELP alarm with one button for the caregiver](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/story/help.jpg)
+
+![Caregiver panel: resume, edit phrases, test the alarm, phone alerts and log export](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/story/caregiver.jpg)
+
+Hushkey does not call emergency services.
 
 ## Demo
 
-**Demo video (≤3 minutes):** [ADD DEMO VIDEO URL]
+{% youtube p77CpITleoE %}
 
-The screenshots below are from the current build. Workbench shots were captured from the built renderer in Keyboard + Dwell Fallback Mode, so the instruments are visible and gated. Showcase shots were captured from the redesigned GitHub Pages site, which runs a browser simulator rather than the camera. Live webcam sensing, calibration and `PRESAGE_API_KEY` require the Electron desktop app on a computer with a webcam. I am not claiming a live webcam run in these stills.
+That is me, in one room, with an ordinary laptop webcam. In one recorded session, the app's own log shows **19 actions, every one from breath or eyes**: 6 Next, 7 Select, 6 Back.
 
-![Desktop consent screen](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/electron-consent.png)
+What is *not* hands-free in the video, and is labelled on screen: the "I need water" shot uses the keyboard (and its voice was added in the edit), Media is shown with the pointer, the HELP alarm is a separate take, and the caregiver panel uses the keyboard. Sped-up parts carry their speed. The narration is AI-generated.
 
-![Switch workbench with instruments and session-log export](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/workbench-home.png)
-
-![Quick Phrases with speech controls](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/workbench-phrases.png)
-
-![Reading workspace with high contrast and font controls](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/workbench-reading.png)
-
-![Call for Help alert](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/workbench-help.png)
-
-![Showcase site hero](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/showcase-hero.png)
-
-![Showcase breath and blink simulator](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/showcase-preview.png)
-
-![Showcase simulator speaking a Quick Phrase](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/showcase-preview-phrases.png)
-
-![Showcase site on mobile](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/assets/showcase-mobile.png)
-
-Live site (documentation and browser simulator): [https://codewithjha.github.io/hushkey/](https://codewithjha.github.io/hushkey/)
-
-Live SmartSpectra sensing runs in the desktop Electron app with `@smartspectra/node-sdk` 3.5.0, because it needs the SDK's native runtime. The hosted site does not use the camera. It offers a keyboard, dwell, and simulated breath/blink demo of the same four workspaces and gates.
+**No camera or key?** The [live site](https://codewithjha.github.io/hushkey/) has a browser simulator, or choose **Use keyboard or mouse instead** in the app.
 
 ## Code
 
-[https://github.com/CodewithJha/hushkey](https://github.com/CodewithJha/hushkey)
+{% github CodewithJha/hushkey %}
 
-The repository has setup instructions, a `.env.example` file for the API key, architecture and state-machine diagrams, `npm test` for the engine and workbench UI, and `npm run test:e2e` for Playwright coverage of the renderer and showcase.
+**Download:** [Mac (Apple Silicon) or Windows x64](https://github.com/CodewithJha/hushkey/releases/latest), then paste a free API key from [physiology.presagetech.com](https://physiology.presagetech.com/). The Windows build has not been run on Windows yet. The builds are unsigned; the README shows how to open them.
 
-Verified locally on this revision: **72** Vitest unit and UI tests across **15** files, and **28** Playwright end-to-end tests (**18** renderer, **10** showcase).
+**From source** (Node 22.12+):
 
-Judges can try the workspaces without a camera:
+```bash
+git clone https://github.com/CodewithJha/hushkey.git
+cd hushkey && npm ci && npm start
+```
 
-1. Open the [live site](https://codewithjha.github.io/hushkey/) and use the browser simulator: hold Space to simulate a slow exhale, press Enter to simulate a held blink, or use dwell and the labelled Hold to exhale / Blink to select buttons. Talking, Low Light, and Caregiver Pause show the gates.
-2. Or clone the repo, run `npm ci && npm start`, and choose **Use keyboard / dwell instead** if a webcam or API key is not available.
-3. Live breath and blink control needs a desktop with a webcam, the Electron app, and `PRESAGE_API_KEY`.
+102 Vitest tests and 34 Playwright tests run in CI. The switch logic is plain TypeScript with no DOM, so a recorded session (numbers only, never video) can be replayed through it.
 
 ## How It Responds to Human Signals
 
-Hushkey uses the Presage SmartSpectra Node SDK (`@smartspectra/node-sdk`, version 3.5.0) inside Electron. The renderer runs the SDK's renderer entry point, which captures the webcam and passes frames to the native runtime in the main process through the SDK's IPC bridge. Each metrics packet is decoded and normalised into a plain signal frame.
+Every gesture comes from `@smartspectra/node-sdk` 3.5.0. Without it, Hushkey cannot read breath or eyes at all.
 
-The live Presage signals it uses:
+```ts
+export const REQUESTED_METRICS = [
+  MetricType.CHEST_BREATHING,
+  MetricType.ABDOMEN_BREATHING,
+  MetricType.BREATHING_RATE,
+  MetricType.FACE_LANDMARKS,
+  MetricType.BLINKING,
+  MetricType.TALKING,
+];
 
-| SmartSpectra signal | How Hushkey uses it |
+const sdk = new SmartSpectraSDK({
+  apiKey: config.apiKey,
+  requestedMetrics: REQUESTED_METRICS,
+  enableTelemetry: false,
+  enableAccumulatedOutput: false,
+});
+```
+
+| SmartSpectra signal | What Hushkey does with it, live |
 | --- | --- |
-| Chest breathing movement trace (`breathing.upperTrace`, with `breathing.lowerTrace` as a fallback) | Split into inhales and exhales. An exhale that lasts clearly longer than the person's resting exhale counts as a deliberate slow breath out. The workbench ribbon fills as that exhale builds toward Next. |
-| Breathing-rate confidence (`breathing.rate[].confidence`) | Feeds the signal quality gate. Below 45 out of 100, the SDK's own stability threshold, breath gestures are not trusted. |
-| Face landmarks (`face.landmarks`) | Show how open the eyes are. Hushkey compares that with the person's own open-eye level and times each closure, to tell a held blink or a double blink from a natural blink. The blink-hold meter fills toward Select. `face.blinking` is the fallback. |
-| Talking detection (`face.talking`) | Suppresses breath and blink gestures while the person is speaking. |
-| Camera validation status | Marks the switch as low signal when the SDK reports the camera view is not ready. |
+| Chest breathing trace (abdomen as backup) | Finds a deliberate slow breath out: **Next** |
+| Face landmarks | Measures how open your eyes are against *your* open level and times each closure: **Select**, **Back** |
+| Blinking | Backup when no landmarks arrive |
+| Breathing-rate confidence | Breath gestures work only at 45 or higher |
+| Talking | Gestures wait while you speak |
+| Camera validation | Tells you what to fix: no face, too dark, moving |
 
-The pipeline, in order:
+![Architecture: webcam to SmartSpectra to switch engine to screen, all on your computer](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/story/architecture.png)
 
-1. **Signal Quality Gate.** Every frame is checked for confidence, stability, freshness, camera validation, and talking. If a check fails, the app shows "low signal" and stops deriving breath and blink gestures.
-2. **Personal Calibration.** A 15-second rest phase learns the resting breath cycle, breath amplitude, and natural blink length. A second phase, up to 8 seconds, asks for one slow breath out, which shows which way the trace moves on exhale for this person and camera. A held blink is defined relative to the person's own natural blink length. Cancel stops calibration in the engine.
-3. **Switch State Machine.** A deliberate slow exhale emits `NEXT_ITEM`. A held blink (at least 600 ms, or longer if the person's natural blinks are long) or a double blink (two short blinks within 700 ms) emits `SELECT`. After each gesture action, a 1.2 second cooldown blocks accidental repeats. `BACK`, `PAUSE` and `RESUME` come from the dwell, keyboard and caregiver fallbacks.
-4. **Calm Workbench.** It offers four workspaces (Reading, Quick Phrases, Media and Call for Help), always shows the readiness state and live instruments, can export the session log, and accepts the same actions from dwell, keyboard, or a caregiver.
+### What broke, and what I changed
+
+**1. No face landmarks at 720p.** In my tests, SDK 3.5.0 sent no face landmarks for 1280x720 frames. Hushkey now opens the camera itself and hands the SDK 1280x960.
+
+**2. A blink is not the same as closed eyes.** The blinking flag is not documented to stay on while eyes are held shut, so I did not trust it to time a hold. Hushkey measures eye openness from the face landmarks.
+
+**3. One bad packet could cancel a gesture.** At about 30 packets a second, a single unstable sample could reset a slow breath halfway. The gate now rides out dropouts under half a second, without using the bad samples.
+
+**4. Breathing is not always readable.** In my first recording, calibration did not see two matching slow breaths. A person who depends on this cannot be left on a dead screen, so Hushkey switches to **blinks only**: the highlight moves by itself and closing your eyes still selects.
+
+| Breathing was not read | So it carried on with blinks |
+| --- | --- |
+| ![Message saying two matching slow breaths were not seen, with a countdown to blinks only](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/story/breath-failed.jpg) | ![Ready with blinks only, the highlight will move by itself](https://raw.githubusercontent.com/CodewithJha/hushkey/main/docs/story/blinks-only.jpg) |
 
 ## Prize Categories
 
 **Best Accessibility or Wellbeing Use**
 
-Hushkey is for people with limited hand mobility who want to control a computer without a mouse, keyboard, or extra switch hardware. It is designed to be usable and respectful:
+**Who it is for:** people who cannot comfortably use a keyboard or mouse, and the people who care for them.
 
-- It calibrates to each person's own breathing and blinking, and calibration can be cancelled.
-- It always shows whether the signal can be trusted, and it never acts on a weak or stale signal.
-- The breath ribbon, blink-hold meter and signal gauge make the switch readable to the person and to a caregiver.
-- Reading, spoken phrases, ambient media and a local help alert are all reachable with one switch.
-- It ignores gestures while the person talks.
-- It keeps dwell, keyboard, and caregiver fallbacks available at all times.
-- It asks before using the camera and turns SDK telemetry off.
+**The need:** to read, say something simple and call for help without buying or wearing hardware.
 
-**Best Overall Human-Sensing App**
+**How it stays usable and respectful:**
 
-Hushkey is also entered for the overall prize. It combines several live SmartSpectra signals, breathing movement, breathing-rate confidence, blinks, and talking, and turns them into real-time control through a quality gate and personal calibration, rather than displaying the signals on a dashboard.
+- It learns your own timings instead of asking your body to match the app.
+- Natural blinks, normal breathing and talking are ignored.
+- Gestures are described by time, so sound is never needed.
+- You are never stuck: blinks only, keyboard, dwell and a caregiver panel.
+- It asks before the camera starts, and consent can be withdrawn.
+
+**Best Overall Human-Sensing App:** here the signals are not numbers on a dashboard. They *are* the controls.
 
 ## Consent and Data Handling
 
-- **Camera consent.** Before the camera is used, the app asks for explicit camera consent and remembers the decision locally. If the consent text changes, it asks again, and the SDK API key is passed to the app's window only after consent is granted. The operating system's camera permission prompt appears before the camera opens, and the system camera indicator shows when it is in use. The user can pause sensing or quit the app at any time, which stops the SDK session and releases the camera.
-- **Processing.** Camera frames are processed by the SmartSpectra SDK on the user's own computer to produce breathing, blink, and talking signals.
-- **Storage.** The app stores two small files in its own data folder on the user's computer: the camera consent decision (`consent.json`) and the personal calibration profile (`calibration.json`, which holds derived thresholds only, not signal data). It also keeps a local session event log in memory, recording gesture triggers, readiness changes, fallback use and calibration outcomes including cancel, but never video, images, raw signal traces, names or other personal data. The workbench can export the log as JSON or Markdown. An optional alignment preview stays on the device and is never recorded.
-- **Local status endpoint.** Hushkey runs a read-only status endpoint on `127.0.0.1` that shows the current status and session summary to caregiver tools or judges on the same computer. It never serves video, frames or raw signals, and other machines cannot reach it.
-- **Sharing.** Hushkey has no backend, no accounts, and no analytics of its own, and it does not send camera frames, breathing data, or blink data to any server run by this project.
-- **Retention and deletion.** The consent decision and calibration profile stay on the user's computer until they are replaced or the app's data folder is removed. The in-memory session log is cleared when the app closes unless the user exported it, and exported files stay wherever the user saved them until the user deletes them. The API key is read from a local `.env` file or environment variable and is never committed to the repository.
-- **SDK telemetry.** The SmartSpectra SDK sends session summaries and device readiness reports to Presage when telemetry is on, which is the default. Hushkey sets `enableTelemetry: false`, so the SDK does not start a telemetry session or send these reports.
-- **Optional AI services.** Hushkey does not use the SDK's LLM insights feature or any other AI service at runtime.
-- **No covert monitoring.** Hushkey is meant to be used by the person in front of the camera, knowingly and by choice. It is not designed to observe anyone without their consent.
-- **No medical use.** Hushkey does not diagnose, treat, or make health decisions.
+- **Consent first.** No camera before you agree. The app's main process refuses camera access without recorded consent.
+- **Withdraw any time.** The caregiver panel stops the camera and withdraws consent.
+- **Video stays on the computer.** The SDK processes frames locally. Hushkey never records, saves or uploads video.
+- **Stored locally:** your consent choice, calibration timings, and any API key or quick phrases you type. The session log stays in memory unless you export it. Raw signal numbers are saved only if you start the app with the `HUSHKEY_RECORD` debug setting.
+- **Retention and deletion:** local files stay until you replace them or delete the app's data folder.
+- **Network:** the SDK contacts Presage to check the API key. The optional phone alert is off by default, stays on your Wi-Fi, uses plain HTTP, and only says whether help is wanted and since when. I have not yet tried it on a real phone.
+- **SDK telemetry is off** (`enableTelemetry: false`). No AI services are used by the app.
+- **Not a medical device.** Hushkey does not diagnose, treat or monitor any condition, and it is not for watching anyone without their knowledge.
+
+## What Comes Next
+
+I built and tested Hushkey on myself. It has **not yet been tested with people who use switches**, and that is the next and most important step. If you are one of them, or you care for someone who is, I would love to hear what would make this useful to you.
+
+Because a glass of water should not have to wait for a free pair of hands.
