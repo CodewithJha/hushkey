@@ -15,7 +15,7 @@ An ordinary webcam, read live by the [Presage SmartSpectra SDK](https://smartspe
 [![SmartSpectra](https://img.shields.io/badge/SmartSpectra%20SDK-3.5.0-111111)](#where-presage-smartspectra-is-used)
 [![License](https://img.shields.io/badge/license-MIT-111111)](LICENSE)
 
-[**Download**](https://github.com/CodewithJha/hushkey/releases/latest) · [Live site](https://codewithjha.github.io/hushkey/) · [How it works](#how-it-works) · [DEV challenge](https://dev.to/challenges/presage-2026-12-09)
+[**Download**](https://github.com/CodewithJha/hushkey/releases/latest) · [**Demo video**](https://youtu.be/p77CpITleoE) · [Live site](https://codewithjha.github.io/hushkey/) · [How it works](#how-it-works) · [DEV challenge](https://dev.to/challenges/presage-2026-12-09)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/machine-dark.svg">
@@ -37,6 +37,12 @@ With these you can read, speak a phrase out loud, play calming sounds or call a 
 > Hushkey is an input switch, **not a medical device**. It does not diagnose, treat or monitor any health condition.
 
 ## See it
+
+<div align="center">
+<a href="https://youtu.be/p77CpITleoE"><img src="https://i.ytimg.com/vi/p77CpITleoE/maxresdefault.jpg" width="80%" alt="Watch the Hushkey demo video on YouTube"></a>
+<br><a href="https://youtu.be/p77CpITleoE"><b>▶ Watch the 2-minute demo</b></a>
+</div>
+<br>
 
 <table>
 <tr>
